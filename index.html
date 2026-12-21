@@ -28,6 +28,8 @@
 const GOOGLE_CLIENT_ID = '368779295708-4h7pki6h9es8efgtuhjeatvsvhmla2re.apps.googleusercontent.com';
 // Minutos sin tocar la app tras los que se cierra sola
 const AUTO_LOCK_MIN = 10;
+// Vuelta de 360°: desactivada por ahora (poner true para recuperarla)
+const CON_360 = false;
 </script>
 <style>
 :root{
@@ -420,6 +422,8 @@ main{padding-bottom:calc(110px + var(--safe-b))}
 .autonote small{font-size:12px;color:var(--ink2)}
 .form .two>label{min-width:0}
 .form input,.form select,.form textarea{width:100%;min-width:0}
+#scan .hq{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(122px + var(--safe-b));display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:1px solid rgba(255,255,255,.55);color:#fff;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;background:rgba(0,0,0,.45);cursor:pointer}
+#scan .hq svg{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -505,7 +509,7 @@ main{padding-bottom:calc(110px + var(--safe-b))}
     <div class="kicker" id="eKick">Nuevo reloj</div>
     <h3 id="eTitle">Las fotos</h3>
     <button type="button" class="bigscan" id="eScan"><div class="r"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="4"/></svg></div>
-      <div><b id="eScanT">Escanear con la cámara</b><span id="eScanS">Esfera, vuelta de 360° y trasera. Tú solo vas girando el reloj; la app te guía.</span></div></button>
+      <div><b id="eScanT">Escanear con la cámara</b><span id="eScanS">La esfera y la trasera. La app te guía paso a paso.</span></div></button>
     <div class="photos" id="ePhotos"></div>
     <div class="autonote hidden" id="eAuto"></div>
     <label style="margin-top:22px">Marca<input name="marca" required placeholder="Omega, Seiko, Rolex…" list="marcas" autocapitalize="words"></label>
@@ -572,6 +576,7 @@ main{padding-bottom:calc(110px + var(--safe-b))}
   <canvas class="mask" id="sMask"></canvas>
   <div class="head"><b id="sTitle">Esfera</b><span id="sHelp"></span><div class="steps" id="sSteps"></div></div>
   <div class="count hidden" id="sCount"></div>
+  <label class="hq hidden" id="sHQ"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Máxima calidad<input type="file" accept="image/*" capture="environment" id="sHQFile" hidden></label>
   <div class="foot">
     <button class="side" id="sCancel"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Salir</button>
     <button class="shutter" id="sShot" title="Hacer foto"><i></i></button>
@@ -734,8 +739,30 @@ function loadGis() {
     document.head.appendChild(s);
   });
 }
+const IS_STANDALONE = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const REDIRECT_URI = location.origin + location.pathname.replace(/index\.html$/, '');
+// Desde el icono de la pantalla de inicio, la ventana emergente de Google no siempre vuelve:
+// ahí la entrada se hace yendo a Google y volviendo a esta misma página.
+function loginRedirect() {
+  const st = uid() + uid();
+  try { sessionStorage.setItem('vit-state', st); } catch {}
+  const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  for (const [k, v] of Object.entries({ client_id: GOOGLE_CLIENT_ID, redirect_uri: REDIRECT_URI, response_type: 'token', scope: SCOPES, state: st, include_granted_scopes: 'true' })) u.searchParams.set(k, v);
+  location.assign(u.toString());
+}
+function tokenFromRedirect() {
+  if (!/(access_token|error)=/.test(location.hash)) return false;
+  const q = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname + location.search);
+  let st = null; try { st = sessionStorage.getItem('vit-state'); sessionStorage.removeItem('vit-state'); } catch {}
+  if (q.get('error')) { showLoginError(q.get('error') === 'access_denied' ? 'Has cancelado la entrada con Google.' : 'Google no permitió la entrada (' + q.get('error') + ').'); return false; }
+  if (!st || q.get('state') !== st) { showLoginError('La respuesta de Google no era válida. Vuelve a intentarlo.'); return false; }
+  state.token = q.get('access_token'); state.tokenExp = Date.now() + (+q.get('expires_in') || 3600) * 1000;
+  return true;
+}
 async function getToken(interactive) {
   if (state.token && Date.now() < state.tokenExp - 60000) return state.token;
+  if (IS_STANDALONE) { loginRedirect(); return new Promise(() => {}); }
   await loadGis();
   if (!tokenClient) {
     tokenClient = google.accounts.oauth2.initTokenClient({
@@ -944,7 +971,7 @@ function renderGrid() {
     const d = document.createElement('div'); d.className = 'card';
     const n360 = giroOf(w).length;
     d.innerHTML = `<div class="ph"><img alt=""></div>
-      <div class="badges"><span>${n360 >= 4 ? `<span class="badge">360°</span>` : ''}</span><span>${w.anio ? `<span class="badge">${esc(w.anio)}</span>` : ''}</span></div>
+      <div class="badges"><span>${CON_360 && n360 >= 4 ? `<span class="badge">360°</span>` : ''}</span><span>${w.anio ? `<span class="badge">${esc(w.anio)}</span>` : ''}</span></div>
       <div class="meta"><div class="brand">${esc(w.marca || '')}</div><div class="model">${esc(w.modelo || w.marca || 'Reloj')}</div></div>`;
     d.onclick = () => openDetail(i);
     grid.appendChild(d);
@@ -994,7 +1021,7 @@ function anioNum(w) { const m = String(w.anio || '').match(/(1[89]\d\d|20\d\d)/)
 function faltan(w) {
   const f = [];
   if (!(w.fotos || []).some(x => x.tipo === 'esfera')) f.push('foto de la esfera');
-  if (giroOf(w).length < 4) f.push('vuelta de 360°');
+  if (CON_360 && giroOf(w).length < 4) f.push('vuelta de 360°');
   if (!(w.fotos || []).some(x => x.tipo === 'trasera')) f.push('foto de la trasera');
   if (!w.anio) f.push('año');
   if (!w.referencia) f.push('referencia');
@@ -1120,7 +1147,7 @@ const viewer = {
     const order = { esfera: 0, trasera: 2, muneca: 3, detalle: 4, caja: 5 };
     others.sort((a, b) => (order[a.tipo] ?? 9) - (order[b.tipo] ?? 9));
     this.items = [];
-    if (giro.length >= 4) this.items.push({ spin: true, fotos: giro });
+    if (CON_360 && giro.length >= 4) this.items.push({ spin: true, fotos: giro });
     others.forEach(f => this.items.push({ spin: false, fotos: [f] }));
     const th = $('#thumbs'); th.innerHTML = '';
     this.items.forEach((it, k) => {
@@ -1167,7 +1194,7 @@ const viewer = {
   updateUi() {
     const it = this.items[this.cur];
     const h = $('#stageHint');
-    h.innerHTML = !it ? 'Sin fotos todavía' : it.spin ? `${SVG.spin} Arrastra para girarlo` : 'Doble toque: lupa';
+    h.innerHTML = !it ? 'Sin fotos todavía' : it.spin ? `${SVG.spin} Arrastra para girarlo` : this.items.length > 1 ? 'Desliza: más fotos · doble toque: lupa' : 'Doble toque: lupa';
     h.style.opacity = this.z > 1.02 ? 0 : 1;
     $('#zOut').classList.toggle('hidden', this.z <= 1.02);
     const ln = $('#loupeNote'); ln.textContent = `Lupa ×${this.z.toFixed(1).replace('.0', '')}`; ln.style.opacity = this.z > 1.02 ? 1 : 0;
@@ -1238,12 +1265,12 @@ const viewer = {
 };
 (() => {
   const el = $('#stage'), pts = new Map();
-  let last = null, pinch = null, tapT = 0, tapX = 0, tapY = 0, moved = 0, hist = [];
+  let last = null, pinch = null, tapT = 0, tapX = 0, tapY = 0, moved = 0, hist = [], startX = 0, swiped = false;
   const pos = e => { const r = viewer.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   el.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
     el.setPointerCapture(e.pointerId); pts.set(e.pointerId, pos(e));
-    cancelAnimationFrame(viewer.raf); viewer.vel = 0; viewer.dragging = true; moved = 0; hist = [];
+    cancelAnimationFrame(viewer.raf); viewer.vel = 0; viewer.dragging = true; moved = 0; hist = []; startX = pos(e)[0];
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: viewer.z }; }
     last = pos(e);
   });
@@ -1274,6 +1301,10 @@ const viewer = {
       if (now - tapT < 320 && Math.hypot(p[0] - tapX, p[1] - tapY) < 30) { viewer.animateZoom(viewer.z > 1.02 ? 1 : 3, p[0], p[1]); tapT = 0; }
       else { tapT = now; tapX = p[0]; tapY = p[1]; }
       return;
+    }
+    const it = viewer.items[viewer.cur], dxTot = p[0] - startX;
+    if (it && !it.spin && viewer.z <= 1.02 && Math.abs(dxTot) > 50 && viewer.items.length > 1) {
+      const n = viewer.items.length; viewer.show((viewer.cur + (dxTot < 0 ? 1 : -1) + n) % n, false); return;
     }
     // inercia al soltar el giro
     const recent = hist.filter(h => now - h[0] < 90);
@@ -1338,7 +1369,7 @@ function renderPhotos() {
   const d = state.draft, box = $('#ePhotos');
   const giro = d.fotos.filter(f => f.tipo === 'giro'), rest = d.fotos.filter(f => f.tipo !== 'giro');
   $('#eScanT').textContent = d.fotos.length ? 'Volver a escanear' : 'Escanear con la cámara';
-  $('#eScanS').textContent = d.fotos.length ? 'Repite la esfera, la vuelta de 360° o la trasera.' : 'Esfera, vuelta de 360° y trasera. Tú solo vas girando el reloj; la app te guía.';
+  $('#eScanS').textContent = d.fotos.length ? 'Repite la foto de la esfera o de la trasera.' : 'La esfera y la trasera. La app te guía paso a paso.';
   box.innerHTML = '';
   const tile = (src, txt, onDel, onTap, onLabel) => {
     const t = document.createElement('div'); t.className = 'p';
@@ -1349,7 +1380,7 @@ function renderPhotos() {
     t.onclick = onTap || null;
     box.appendChild(t);
   };
-  if (giro.length) tile(giro[0].nWeb || giro[0].web, `360° · ${giro.length} fotos`, () => { if (confirm('¿Quitar la vuelta de 360°?')) { removeFotos(giro); renderPhotos(); } }, () => openScanner('giro'));
+  if (CON_360 && giro.length) tile(giro[0].nWeb || giro[0].web, `360° · ${giro.length} fotos`, () => { if (confirm('¿Quitar la vuelta de 360°?')) { removeFotos(giro); renderPhotos(); } }, () => openScanner('giro'));
   rest.forEach(f => tile(f.nWeb || f.web, (TIPOS.find(t => t[0] === f.tipo)?.[1] || 'Foto') + ' ▾', () => { removeFotos([f]); renderPhotos(); }, () => reAdjust(f), () => {
     const k = TIPOS.findIndex(t => t[0] === f.tipo); f.tipo = TIPOS[(k + 1) % TIPOS.length][0]; renderPhotos();
   }));
@@ -1370,11 +1401,12 @@ function setFoto(tipo, blobs, src) {
   d.fotos.push({ tipo, nWeb: blobs.web, nFull: blobs.full, w: blobs.w, h: blobs.h, src });
 }
 async function versions(canvas, webSide = 1080) {
-  const full = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
+  // Foto completa en PNG, sin pérdida; la copia ligera en JPEG de alta calidad para que la vitrina cargue rápido
+  const full = await new Promise(r => canvas.toBlob(r, 'image/png'));
   const k = Math.min(1, webSide / canvas.width);
   const sm = document.createElement('canvas'); sm.width = Math.round(canvas.width * k); sm.height = Math.round(canvas.height * k);
   const g = sm.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(canvas, 0, 0, sm.width, sm.height);
-  const web = await new Promise(r => sm.toBlob(r, 'image/jpeg', 0.86));
+  const web = await new Promise(r => sm.toBlob(r, 'image/jpeg', 0.9));
   return { full, web, w: canvas.width, h: canvas.height };
 }
 async function reAdjust(f) {
@@ -1393,7 +1425,7 @@ async function reAdjust(f) {
 $('#fileMany').onchange = async e => {
   const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
   const d = state.draft;
-  let asGiro = files.length >= 6 && confirm(`Has elegido ${files.length} fotos.\n\n¿Son una vuelta de 360° (fotos seguidas girando el reloj)?\n\nAceptar: vuelta de 360°\nCancelar: fotos sueltas`);
+  let asGiro = CON_360 && files.length >= 6 && confirm(`Has elegido ${files.length} fotos.\n\n¿Son una vuelta de 360° (fotos seguidas girando el reloj)?\n\nAceptar: vuelta de 360°\nCancelar: fotos sueltas`);
   if (asGiro) removeFotos(d.fotos.filter(f => f.tipo === 'giro'));
   for (let k = 0; k < files.length; k++) {
     let bmp;
@@ -1492,11 +1524,15 @@ const STEPS = {
 };
 const scan = { order: [], i: 0, stream: null, giro: [], auto: null, busy: false };
 async function openScanner(only) {
-  scan.order = only ? [only] : ['esfera', 'giro', 'trasera'];
+  scan.order = only ? [only] : (CON_360 ? ['esfera', 'giro', 'trasera'] : ['esfera', 'trasera']);
   scan.i = 0; scan.giro = [];
   $('#scan').classList.remove('hidden');
   $('#sSteps').innerHTML = scan.order.length > 1 ? scan.order.map(() => '<i></i>').join('') : '';
   setScanStep();
+  await startCamera();
+}
+async function startCamera() {
+  if (scan.stream || $('#scan').classList.contains('hidden')) return;
   try {
     scan.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
     const v = $('#sVideo'); v.srcObject = scan.stream; await v.play();
@@ -1521,6 +1557,7 @@ function setScanStep() {
   const last = scan.i === scan.order.length - 1;
   $('#sNextT').textContent = k === 'giro' ? (scan.giro.length ? 'Listo' : 'Saltar') : (last ? 'Terminar' : 'Saltar');
   $('#sCount').classList.toggle('hidden', k !== 'giro');
+  $('#sHQ').classList.toggle('hidden', k === 'giro');
   $('#sGhost').classList.add('hidden');
   updateGiroCount();
 }
@@ -1615,6 +1652,22 @@ $('#sShot').onclick = () => {
   } else shoot();
 };
 $('#sNext').onclick = nextStep;
+// Foto con la cámara normal del móvil: toda la resolución del sensor
+$('#sHQ').addEventListener('click', () => { stopCamera(); });
+$('#sHQFile').addEventListener('cancel', () => startCamera());
+addEventListener('focus', () => setTimeout(() => { if (!$('#scan').classList.contains('hidden') && $('#adjust').classList.contains('hidden') && !scan.stream && !scan.hqBusy) startCamera(); }, 600));
+$('#sHQFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return startCamera();
+  scan.hqBusy = true;
+  try {
+    busy('Abriendo la foto…');
+    const bmp = await createImageBitmap(file); busy();
+    const cv = await openAdjust(bmp);
+    if (cv) { busy('Preparando la foto…'); const v = await versions(cv); busy(); setFoto(scan.order[scan.i], v, file); nextStep(); }
+  } catch (err) { busy(); toast('No pude leer esa foto: ' + err.message, 4000); }
+  finally { scan.hqBusy = false; if (!$('#scan').classList.contains('hidden')) startCamera(); }
+};
 $('#sCancel').onclick = () => { scan.giro = []; closeScanner(); };
 
 /* =================== Guardar =================== */
@@ -1646,7 +1699,7 @@ $('#eForm').onsubmit = async e => {
         const tasks = nuevas.flatMap(x => {
           const lbl = x.tipo === 'giro' ? `360 ${String(++g).padStart(2, '0')}` : (TIPOS.find(t => t[0] === x.tipo)?.[1] || 'foto');
           return [
-            async () => { x.full = (await driveCreate({ name: `${base} - ${lbl}.jpg`, parents: [entry.carpeta] }, x.nFull)).id; },
+            async () => { x.full = (await driveCreate({ name: `${base} - ${lbl}.png`, parents: [entry.carpeta] }, x.nFull)).id; },
             async () => { x.web = (await driveCreate({ name: `${base} - ${lbl} (ligera).jpg`, parents: [entry.carpeta] }, x.nWeb)).id; },
           ];
         });
@@ -1858,7 +1911,7 @@ async function startDemo() {
     const mk = (key, size, yaw) => { DEMO_GEN[key] = () => toUrl(drawWatch(size, x.o, yaw)); };
     mk(id + 'e', 900, 0); mk(id + 'E', 1800, 0);
     fotos.push({ tipo: 'esfera', web: id + 'e', full: id + 'E' });
-    if (n < 4) for (let k = 0; k < 24; k++) { const yaw = k / 24 * Math.PI * 2; mk(id + 'g' + k, 720, yaw); mk(id + 'G' + k, 1600, yaw); fotos.push({ tipo: 'giro', web: id + 'g' + k, full: id + 'G' + k }); }
+    if (CON_360 && n < 4) for (let k = 0; k < 24; k++) { const yaw = k / 24 * Math.PI * 2; mk(id + 'g' + k, 720, yaw); mk(id + 'G' + k, 1600, yaw); fotos.push({ tipo: 'giro', web: id + 'g' + k, full: id + 'G' + k }); }
     mk(id + 't', 900, Math.PI); mk(id + 'T', 1800, Math.PI);
     fotos.push({ tipo: 'trasera', web: id + 't', full: id + 'T' });
     state.col.relojes.push({ id: uid() + n, ...x.d, creado: new Date(Date.now() - (6 - n) * 864e5).toISOString(), fotos, fuentes: [] });
@@ -2153,6 +2206,7 @@ $('#btnLogin').onclick = () => {
   startDrive();
 };
 $('#btnDemo').onclick = startDemo;
+if (GOOGLE_CLIENT_ID && tokenFromRedirect()) startDrive();
 ['movimiento', 'complicaciones', 'cristal'].forEach(k => $('#eForm').elements[k].addEventListener('change', () => { const d = state.draft; if (d?.auto) { delete d.auto[k]; delete d.autoWhy[k]; renderAutoNote(); } }));
 $('#marcas').innerHTML = [...new Set([...MARCAS, ...E.marcas.map(m => m.nombre)])].sort((a, b) => a.localeCompare(b, 'es')).map(m => `<option value="${esc(m)}">`).join('');
 $('#btnOut').onclick = () => logout();

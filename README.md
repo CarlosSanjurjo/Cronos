@@ -1,6 +1,6 @@
 # Vitrina · la colección de relojes
 
-Una app privada para inventariar la colección de relojes y aprender de relojería: cada reloj fotografiado, en 360° y con lupa, con su ficha, su historia y con qué combina, más una enciclopedia de marcas, modelos legendarios, glosario, historia y cuidados. Sin precios.
+Una app privada para inventariar la colección de relojes y aprender de relojería: cada reloj fotografiado con lupa, con su ficha, su historia y con qué combina, más una enciclopedia de marcas, modelos legendarios, glosario, historia y cuidados. Sin precios.
 
 ## Dónde se guarda cada cosa (privacidad)
 
@@ -50,11 +50,11 @@ Solo quien creó la vitrina puede añadir y editar relojes; los lectores la ven.
 
 ## Uso
 
-- **Escanear** (botón dorado): la app guía en tres pasos con un círculo en pantalla: la esfera, la vuelta de 360° (pulsas una vez y hace una foto cada segundo mientras giras el reloj un poquito; se ve en transparencia la foto anterior para alinearlo) y la trasera. Después, marca, modelo y año; lo demás es opcional.
+- **Escanear** (botón dorado): la app guía en dos pasos con un círculo en pantalla: la esfera y la trasera. En cada paso, «Máxima calidad» abre la cámara normal del iPhone para sacar la foto a toda resolución. Después, marca, modelo y año; lo demás es opcional.
 - **Se rellena solo**: en cuanto hay foto de la esfera, la app lee en el propio móvil el color de la esfera, el metal de la caja y el color y tipo de correa. Al escribir marca, modelo y año, propone el estilo, el movimiento y las funciones a partir de la ficha base de los modelos conocidos, de pistas del nombre (Chrono, GMT, Diver, Date…) y de la edad (vintage). Si hay conflicto, manda lo que se ve en la foto. Todo lo propuesto lleva un punto dorado y un resumen arriba, y se cambia con un toque. No se envía nada a ningún servidor ni a ninguna IA.
-- **Más calidad**: «Añadir fotos de la galería» acepta fotos hechas con la cámara normal del móvil (más resolución para la lupa). Se encuadran arrastrando y pellizcando, con giro, luz y contraste. Si eliges 6 fotos o más, pregunta si son una vuelta de 360°.
+- **Más calidad**: «Añadir fotos de la galería» acepta fotos hechas con la cámara normal del móvil (más resolución para la lupa). Se encuadran arrastrando y pellizcando, con giro, luz y contraste.
 - **Ver un reloj**: arrastrar para girarlo, doble toque o pellizco para la lupa (carga la foto a máxima resolución), miniaturas para la esfera, trasera y detalles.
-- **Inventario**: la colección entera en lista (por marca, año o últimos añadidos), recuentos por marca, época y movimiento, y «Fichas por completar», que dice qué le falta a cada reloj (360°, trasera, referencia, nº de serie…). Desde ahí se guarda en PDF o se descarga para Excel.
+- **Inventario**: la colección entera en lista (por marca, año o últimos añadidos), recuentos por marca, época y movimiento, y «Fichas por completar», que dice qué le falta a cada reloj (trasera, referencia, nº de serie…). Desde ahí se guarda en PDF o se descarga para Excel.
 - **Aprender**: enciclopedia con 42 marcas (fundación, fundador, momentos clave, modelos legendarios y curiosidades), 36 modelos icónicos, 80 términos explicados (del rotor al tourbillon), la historia de la relojería de 1510 a hoy, consejos de cuidado y curiosidades. Tiene buscador, y la ficha de cada reloj de la colección enlaza con su marca y, si lo es, con su modelo legendario. En la vitrina sale una curiosidad distinta cada día. El contenido está en `enciclopedia.js` y se puede ampliar.
 - **Combinar**: eliges ocasión, color de ropa o zapatos, y ordena los relojes de mejor a peor combinación, con el porqué.
 - **Ficha**: texto automático («Omega De Ville automático de 1968… Tiene 58 años»), su historia, con qué combina, texto de Wikipedia, ficha técnica, con qué combina y aviso de revisión si hace más de 5 años del último mantenimiento.
@@ -65,3 +65,11 @@ Solo quien creó la vitrina puede añadir y editar relojes; los lectores la ven.
 
 - Precios y valor de la colección (dejado fuera a propósito).
 - Recordatorio de revisión por correo.
+
+## Fotos en PNG
+
+La foto completa de cada reloj se guarda en Drive en **PNG** (sin pérdida, ideal para la lupa). Además se guarda una copia ligera en JPEG para que la vitrina cargue rápido en el móvil.
+
+## Entrar desde el icono del iPhone
+
+Al abrir la app desde el icono de la pantalla de inicio, la entrada con Google se hace en la misma ventana. Para que funcione, en Google Cloud › Credenciales › el cliente OAuth › «URIs de redirección autorizados» tiene que estar `https://carlossanjurjo.github.io/Cronos/`.
