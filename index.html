@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Vitrina</title>
+<meta name="claude:search" content="Private watch collection app with a dark showcase look. Browse watches in a grid, spin each one in 360 degrees, zoom into details, get outfit and occasion suggestions for which watch to wear today, and keep a wear diary. Includes a demo with drawn watches.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' blob: data: https://upload.wikimedia.org; media-src blob: mediastream:; connect-src blob: https://www.googleapis.com https://es.wikipedia.org https://en.wikipedia.org https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0f0d0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vitrina">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script>
+/* =====================================================================
+   CONFIGURACIÓN
+   Pega aquí el "ID de cliente" de Google (ver README.md, paso 1).
+   No es una contraseña: solo identifica a esta app ante Google.
+   ===================================================================== */
+const GOOGLE_CLIENT_ID = '368779295708-4h7pki6h9es8efgtuhjeatvsvhmla2re.apps.googleusercontent.com';
+// Minutos sin tocar la app tras los que se cierra sola
+const AUTO_LOCK_MIN = 10;
+</script>
+<style>
+:root{
+  --bg:#0f0d0b; --bg2:#17140f; --card:#1c1813; --card2:#241f18; --line:#2e281f;
+  --ink:#f2ece1; --ink2:#b3a993; --ink3:#7d7462; --gold:#c9a86a; --gold2:#e5cf9a;
+  --serif:'Cormorant Garamond','Iowan Old Style',Georgia,serif;
+  --sans:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --safe-b:env(safe-area-inset-bottom); --safe-t:env(safe-area-inset-top);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.serif{font-family:var(--serif)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 22px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-size:14px;font-weight:500;letter-spacing:.01em;transition:background .2s,border-color .2s,transform .1s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.gold{background:linear-gradient(180deg,#d9bd84,#b8935a);border-color:#d9bd84;color:#1a140b}
+.btn.ghost{background:transparent}
+.btn.small{padding:9px 15px;font-size:13px}
+.btn.danger{color:#e38a7c;border-color:#5a2c25;background:transparent}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);transition:background .2s,color .2s}
+.icon:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.kicker{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);font-weight:500}
+
+/* ---------- Entrada ---------- */
+#login{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:32px;text-align:center;
+  background:radial-gradient(ellipse 70% 50% at 50% 32%,#2a2218 0%,var(--bg) 70%)}
+#login .logo{width:110px;height:110px}
+#login h1{font-family:var(--serif);font-weight:400;font-size:clamp(44px,9vw,72px);letter-spacing:.02em;line-height:1}
+#login p{color:var(--ink2);max-width:400px;line-height:1.65;font-size:15px}
+#login .note{font-size:12px;color:var(--ink3);max-width:360px;line-height:1.6;display:flex;gap:8px;align-items:flex-start;text-align:left}
+.err{color:#e38a7c;font-size:13px;max-width:420px;line-height:1.5}
+
+/* ---------- App ---------- */
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#top{display:flex;align-items:center;justify-content:space-between;padding:calc(12px + var(--safe-t)) 18px 8px;gap:10px}
+#top h2{font-family:var(--serif);font-weight:500;font-size:26px;letter-spacing:.01em;line-height:1.1}
+#top small{display:block;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink3);font-weight:500;margin-top:3px}
+#top .tools{display:flex;gap:2px}
+main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(96px + var(--safe-b))}
+.view{display:none}.view.on{display:block;animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Barra inferior */
+#tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b));z-index:30;display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;
+  background:rgba(28,24,19,.82);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06)}
+#tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;letter-spacing:.04em;color:var(--ink3);padding:7px 16px;border-radius:999px;transition:color .2s,background .2s}
+#tabs button.on{color:var(--ink);background:rgba(255,255,255,.07)}
+#tabs button svg{width:21px;height:21px}
+#tabs .scan{width:54px;height:54px;padding:0;margin:0 4px;border-radius:50%;background:linear-gradient(180deg,#dcc08a,#b38d55);color:#1a140b;justify-content:center;box-shadow:0 6px 18px rgba(201,168,106,.35)}
+#tabs .scan svg{width:26px;height:26px;stroke-width:1.8}
+
+/* Vitrina */
+.filters{display:flex;gap:8px;overflow-x:auto;padding:6px 18px 14px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--ink2);background:transparent;transition:all .2s;display:inline-flex;align-items:center;gap:7px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.search{display:flex;align-items:center;gap:10px;margin:2px 18px 10px;padding:11px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink3)}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--ink);font-size:15px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,240px),1fr));gap:14px;padding:0 18px}
+.card{position:relative;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse 80% 70% at 50% 40%,#2b241b,#15120e 75%);box-shadow:0 0 0 1px rgba(255,255,255,.04);cursor:pointer;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+.card:active{transform:scale(.98)}
+.card .ph{aspect-ratio:1;display:grid;place-items:center;overflow:hidden}
+.card img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s,transform .8s cubic-bezier(.2,.7,.2,1)}
+.card img.on{opacity:1}
+@media (hover:hover){.card:hover img{transform:scale(1.04)}}
+.card .meta{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 13px;background:linear-gradient(transparent,rgba(10,8,6,.92))}
+.card .brand{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.card .model{font-family:var(--serif);font-size:20px;line-height:1.1;margin-top:2px}
+.card .badges{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
+.badge{font-size:10px;letter-spacing:.08em;padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--ink);font-weight:500}
+.badge.gold{color:var(--gold2)}
+.empty{text-align:center;padding:50px 30px;color:var(--ink2);line-height:1.6}
+.empty .ring{width:150px;height:150px;margin:0 auto 22px;border-radius:50%;border:1.5px dashed #4a4033;display:grid;place-items:center;color:var(--gold)}
+.empty h3{font-family:var(--serif);font-weight:400;font-size:28px;color:var(--ink);margin-bottom:8px}
+
+/* Hoy */
+.pad{padding:4px 18px 0}
+.pad h3{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.1;margin:6px 0 4px}
+.lead{color:var(--ink2);font-size:14.5px;line-height:1.6;margin-bottom:16px}
+.q{margin:18px 0 9px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);font-weight:500}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.sw{display:inline-flex;align-items:center;gap:8px;padding:7px 13px 7px 7px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--ink2)}
+.sw i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.sw.on{border-color:var(--gold);color:var(--ink);background:rgba(201,168,106,.1)}
+.pick{display:flex;gap:16px;align-items:center;padding:14px;border-radius:22px;background:var(--card);margin-top:12px;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.03)}
+.pick.top{background:linear-gradient(140deg,#2c2418,#1a1611);box-shadow:0 0 0 1px rgba(201,168,106,.3)}
+.pick .ph{width:96px;height:96px;flex:none;border-radius:50%;overflow:hidden;background:#211c15}
+.pick.top .ph{width:120px;height:120px}
+.pick img{width:100%;height:100%;object-fit:cover}
+.pick .why{font-size:13px;color:var(--ink2);line-height:1.55;margin-top:6px}
+.pick .why b{color:var(--gold2);font-weight:500}
+.pick .model{font-family:var(--serif);font-size:22px;line-height:1.1}
+
+/* Diario */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat{background:var(--card);border-radius:18px;padding:14px}
+.stat b{display:block;font-family:var(--serif);font-size:32px;font-weight:500;line-height:1}
+.stat span{font-size:11.5px;color:var(--ink3);line-height:1.4;display:block;margin-top:6px}
+.bars .row{display:flex;align-items:center;gap:12px;padding:8px 0;cursor:pointer}
+.bars .row .ph{width:44px;height:44px;border-radius:50%;overflow:hidden;background:#211c15;flex:none}
+.bars .row img{width:100%;height:100%;object-fit:cover}
+.bars .row .t{flex:1;min-width:0}
+.bars .row .t div{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .row .bar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.bars .row .bar i{display:block;height:100%;background:linear-gradient(90deg,#b38d55,#e5cf9a);border-radius:3px}
+.bars .row small{font-size:12px;color:var(--ink3);white-space:nowrap}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}
+.cal div{aspect-ratio:1;border-radius:50%;background:var(--card);overflow:hidden;position:relative;font-size:10px;color:var(--ink3);display:grid;place-items:center}
+.cal div img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cal div.today{box-shadow:0 0 0 1.5px var(--gold)}
+
+/* ---------- Capas ---------- */
+.sheet{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;overflow-x:hidden;transform:translateY(100%);transition:transform .45s cubic-bezier(.2,.75,.2,1);visibility:hidden;-webkit-overflow-scrolling:touch}
+.sheet.open{transform:none;visibility:visible}
+.sheet .close{position:fixed;top:calc(10px + var(--safe-t));right:12px;z-index:5;background:rgba(20,17,13,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.sheet .back{position:fixed;top:calc(10px + var(--safe-t));left:12px;z-index:5;background:rgba(20,17,13,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+
+/* Ficha */
+#stage{position:relative;height:min(78vh,100vw + 40px);min-height:320px;background:radial-gradient(ellipse 60% 55% at 50% 48%,#3a3024 0%,#1b1712 55%,var(--bg) 100%);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage .hint{white-space:nowrap;position:absolute;left:50%;bottom:62px;transform:translateX(-50%);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);display:flex;align-items:center;gap:8px;pointer-events:none;transition:opacity .6s;background:rgba(0,0,0,.35);padding:7px 13px;border-radius:999px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#stage .zbtns{position:absolute;right:12px;bottom:58px;display:flex;flex-direction:column;gap:6px}
+#stage .zbtns button{background:rgba(20,17,13,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#thumbs{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:8px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
+#thumbs button{width:42px;height:42px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.12);opacity:.65;transition:all .2s;position:relative;background:#211c15}
+#thumbs button.on{opacity:1;box-shadow:0 0 0 2px var(--gold)}
+#thumbs img{width:100%;height:100%;object-fit:cover}
+#thumbs .t360{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;font-weight:600;background:rgba(0,0,0,.35);color:#fff;letter-spacing:.04em}
+#loupeNote{position:absolute;top:calc(60px + var(--safe-t));left:50%;transform:translateX(-50%);font-size:11px;color:var(--ink2);letter-spacing:.08em;background:rgba(0,0,0,.45);padding:5px 11px;border-radius:999px;pointer-events:none;transition:opacity .4s}
+.ficha{max-width:720px;margin:0 auto;padding:22px 20px calc(60px + var(--safe-b))}
+.ficha h1{font-family:var(--serif);font-weight:400;font-size:clamp(36px,8vw,54px);line-height:1.02;margin-top:6px}
+.ficha .sub{color:var(--ink2);margin-top:8px;font-size:14px}
+.ficha .story{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.45;color:#e3d9c6;margin:20px 0 6px}
+.ficha .acts{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 8px}
+.ficha h4{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:500;margin:34px 0 12px;display:flex;align-items:center;gap:10px}
+.ficha h4:after{content:'';flex:1;height:1px;background:var(--line)}
+.prose p{font-family:var(--serif);font-size:19px;line-height:1.55;color:#ddd3c1;margin-bottom:12px}
+.specs{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border-radius:16px;overflow:hidden}
+.specs div{background:var(--card);padding:12px 14px}
+.specs dt{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.specs dd{font-size:15px;margin-top:4px;line-height:1.35}
+.match{display:grid;gap:10px}
+.match .m{background:var(--card);border-radius:16px;padding:14px}
+.match .m b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:500;display:block;margin-bottom:9px}
+.match .opts span{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;padding:5px 11px 5px 5px;border-radius:999px;background:var(--card2)}
+.match .opts span i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.match .opts span.t{padding:5px 11px}
+.sources a{color:var(--ink2);font-size:13px;line-height:1.8}
+.timeline{border-left:1px solid var(--line);margin-left:6px;padding-left:18px}
+.timeline div{position:relative;font-size:14px;color:var(--ink2);padding:4px 0}
+.timeline div:before{content:'';position:absolute;left:-22.5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:40px;font-size:13px;color:var(--ink2)}
+.pager button{max-width:48%;text-align:left;line-height:1.4}
+.pager button:last-child{text-align:right}
+
+/* Formulario */
+.form{max-width:680px;margin:0 auto;padding:calc(64px + var(--safe-t)) 20px calc(40px + var(--safe-b))}
+.form h3{font-family:var(--serif);font-weight:400;font-size:34px;margin-bottom:6px}
+.form label{display:flex;flex-direction:column;gap:7px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-top:16px}
+.form input,.form textarea,.form select{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px;color:var(--ink);text-transform:none;letter-spacing:0;outline:none}
+.form input:focus,.form textarea:focus{border-color:#5c4e38}
+.form textarea{min-height:110px;resize:vertical;line-height:1.5}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form details{margin-top:22px;border-top:1px solid var(--line);padding-top:6px}
+.form summary{cursor:pointer;padding:12px 0;font-size:14px;color:var(--ink2);list-style:none;display:flex;align-items:center;justify-content:space-between}
+.form summary:after{content:'+';font-size:20px;color:var(--gold)}
+.form details[open] summary:after{content:'–'}
+.photos{display:flex;gap:10px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+.photos .p{position:relative;width:92px;height:92px;flex:none;border-radius:50%;overflow:hidden;background:var(--card)}
+.photos .p img{width:100%;height:100%;object-fit:cover}
+.photos .p span{position:absolute;left:0;right:0;bottom:0;font-size:9.5px;text-align:center;padding:14px 0 7px;background:linear-gradient(transparent,rgba(0,0,0,.8));letter-spacing:.05em}
+.photos .p button{position:absolute;top:4px;right:10px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);font-size:14px;line-height:1}
+.photos .add{display:grid;place-items:center;text-align:center;font-size:11px;color:var(--ink2);border:1.5px dashed #4a4033;background:transparent;padding:8px;line-height:1.3}
+.bigscan{display:flex;gap:14px;align-items:center;margin-top:14px;padding:16px;border-radius:18px;background:linear-gradient(140deg,#2c2418,#1a1611);box-shadow:0 0 0 1px rgba(201,168,106,.25);cursor:pointer;width:100%;text-align:left}
+.bigscan b{font-size:15px;font-weight:500;display:block}
+.bigscan span{font-size:13px;color:var(--ink2);line-height:1.5}
+.bigscan .r{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(180deg,#dcc08a,#b38d55);color:#1a140b}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tags button{padding:8px 13px;border-radius:999px;border:1px solid var(--line);font-size:13.5px;color:var(--ink2);display:inline-flex;align-items:center;gap:7px;text-transform:none;letter-spacing:0}
+.tags button i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.tags button.on{border-color:var(--gold);color:var(--ink);background:rgba(201,168,106,.12)}
+.research{margin-top:16px;padding:16px;border-radius:16px;background:var(--card)}
+.research p{font-size:13.5px;color:var(--ink2);line-height:1.55}
+.result{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5;color:var(--ink2);text-transform:none;letter-spacing:0;cursor:pointer}
+.result input{margin-top:3px;accent-color:var(--gold)}
+.result img{width:56px;height:56px;object-fit:cover;border-radius:10px}
+.result b{display:block;color:var(--ink);font-size:14.5px}
+.result small{display:block;color:var(--ink3);margin-top:4px}
+.form .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:30px;flex-wrap:wrap}
+
+/* Escáner */
+#scan{position:fixed;inset:0;z-index:80;background:#000;display:flex;flex-direction:column}
+#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scan .ghost{position:absolute;pointer-events:none;opacity:.35;border-radius:50%;object-fit:cover;mix-blend-mode:screen}
+#scan .mask{position:absolute;inset:0;pointer-events:none}
+#scan .head{position:relative;z-index:2;padding:calc(14px + var(--safe-t)) 20px 0;text-align:center}
+#scan .head b{display:block;font-family:var(--serif);font-size:26px;font-weight:400}
+#scan .head span{display:block;font-size:13.5px;color:#d8d0c0;margin-top:6px;line-height:1.5;text-shadow:0 1px 4px #000}
+#scan .steps{display:flex;justify-content:center;gap:6px;margin-top:12px}
+#scan .steps i{width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.25)}
+#scan .steps i.on{background:var(--gold)}
+#scan .foot{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 24px calc(26px + var(--safe-b));display:flex;align-items:center;justify-content:space-between}
+#scan .shutter{width:78px;height:78px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center}
+#scan .shutter i{width:62px;height:62px;border-radius:50%;background:#fff;transition:transform .1s}
+#scan .shutter:active i{transform:scale(.88)}
+#scan .side{width:84px;font-size:13px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;text-shadow:0 1px 4px #000}
+#scan .count{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(122px + var(--safe-b));font-size:13px;color:#fff;background:rgba(0,0,0,.5);padding:6px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
+#scan .dial{position:absolute;z-index:2;pointer-events:none}
+#scan .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3;transition:opacity .25s}
+#scan .camerr{position:relative;z-index:2;margin:auto;max-width:340px;text-align:center;color:#d8d0c0;line-height:1.6;padding:20px}
+
+/* Ajuste de foto */
+#adjust{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column}
+#adjust .top{padding:calc(14px + var(--safe-t)) 20px 8px;text-align:center}
+#adjust .top b{font-family:var(--serif);font-size:24px;font-weight:400;display:block}
+#adjust .top span{font-size:13px;color:var(--ink2)}
+#aStage{flex:1;position:relative;touch-action:none;overflow:hidden}
+#aStage canvas{position:absolute;inset:0;width:100%;height:100%}
+#adjust .ctl{padding:10px 22px calc(18px + var(--safe-b));display:grid;gap:10px;max-width:560px;width:100%;margin:0 auto}
+#adjust .ctl label{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--ink2);letter-spacing:.06em}
+#adjust .ctl label span{width:74px}
+#adjust input[type=range]{flex:1;accent-color:var(--gold)}
+#adjust .row{display:flex;gap:10px;justify-content:space-between;margin-top:6px}
+
+/* Avisos */
+#toast{position:fixed;left:50%;bottom:calc(100px + var(--safe-b));transform:translate(-50%,20px);background:#efe6d3;color:#1a140b;padding:12px 18px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:all .3s;z-index:200;max-width:88vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#busy{position:fixed;inset:0;z-index:190;background:rgba(10,8,6,.7);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center}
+#busy div{display:flex;flex-direction:column;align-items:center;gap:16px;color:var(--ink2);font-size:14px;text-align:center;padding:20px}
+#busy i{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--gold);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.demo-tag{position:fixed;top:calc(8px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:40;font-size:10px;letter-spacing:.2em;text-transform:uppercase;background:var(--gold);color:#1a140b;padding:4px 10px;border-radius:999px;font-weight:600}
+
+/* Impresión: inventario */
+#print{display:none}
+@media print{
+  body{overflow:visible;background:#fff;color:#000}
+  body>*:not(#print){display:none!important}
+  #print{display:block;font-family:Georgia,serif;color:#000}
+  #print h1{font-size:24px;margin-bottom:4px}
+  #print .w{display:flex;gap:16px;padding:12px 0;border-bottom:1px solid #ccc;page-break-inside:avoid}
+  #print img{width:110px;height:110px;object-fit:cover;border-radius:50%}
+  #print dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:11px;font-family:Arial,sans-serif}
+  #print dt{color:#666}
+}
+@media (min-width:900px){
+  #detail .layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh}
+  #detail #stage{position:sticky;top:0;height:100vh}
+  #detail .ficha{padding-top:70px}
+}
+/* ================= Acabado «alta relojería»: sobrio, líneas finas, mucho aire ================= */
+:root{--bg:#0b0a09;--bg2:#11100e;--card:#131210;--card2:#181613;--line:#272420;--ink:#ece7dc;--ink2:#a9a294;--ink3:#6f6a60;--gold:#b49d6e;--gold2:#d4c29a}
+body{font-weight:300;letter-spacing:.01em}
+.kicker{font-size:9.5px;letter-spacing:.34em;color:var(--gold);font-weight:400}
+.btn{border-radius:0;padding:14px 26px;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;font-weight:400;background:transparent;border:1px solid rgba(236,231,220,.32)}
+.btn:hover{border-color:var(--ink)}
+.btn.gold{background:var(--ink);border-color:var(--ink);color:#0b0a09}
+.btn.gold:hover{background:#fff}
+.btn.small{padding:10px 16px;font-size:9.5px}
+.btn .i{width:16px;height:16px}
+.icon{border-radius:0}
+.icon:hover{background:transparent;color:var(--ink)}
+svg.i{stroke-width:1.1}
+.chip,.sw,.tags button{border-radius:0;font-size:11.5px;letter-spacing:.08em;border-color:var(--line);font-weight:300}
+.chip.on{background:transparent;color:var(--ink);border-color:var(--ink)}
+.sw.on,.tags button.on{background:transparent;border-color:var(--gold);color:var(--ink)}
+.chip i,.sw i,.tags button i{width:12px;height:12px}
+.sw{padding:8px 13px 8px 10px}
+
+/* Entrada */
+#login{background:radial-gradient(ellipse 60% 45% at 50% 34%,#1c1813 0%,var(--bg) 72%);gap:30px}
+#login h1{font-size:clamp(30px,6vw,44px);letter-spacing:.42em;text-transform:uppercase;font-weight:300;margin-right:-.42em}
+#login p{font-size:14px;color:var(--ink2);font-weight:300;letter-spacing:.02em}
+#login .logo{width:84px;height:84px;opacity:.9}
+#login .note{font-size:11px}
+
+/* Cabecera centrada como una esfera: marca arriba, nada que sobre */
+#top{display:grid;grid-template-columns:84px 1fr 84px;align-items:center;padding:calc(16px + var(--safe-t)) 14px 14px;border-bottom:1px solid var(--line)}
+#top>div:first-child{grid-column:2;text-align:center}
+#top .tools{grid-column:3;justify-content:flex-end}
+#top h2{font-size:21px;font-weight:400;letter-spacing:.46em;text-transform:uppercase;margin-right:-.46em}
+#top small{font-size:9px;letter-spacing:.3em;color:var(--ink3);margin-top:6px}
+main{padding-bottom:calc(110px + var(--safe-b))}
+
+/* Barra inferior: una línea fina, sin pastillas */
+#tabs{left:0;right:0;bottom:0;transform:none;border-radius:0;justify-content:space-around;gap:0;padding:8px 6px calc(8px + var(--safe-b));background:rgba(11,10,9,.94);box-shadow:none;border-top:1px solid var(--line)}
+#tabs button{flex:1;border-radius:0;padding:8px 4px;font-size:9px;letter-spacing:.22em;text-transform:uppercase;position:relative}
+#tabs button.on{background:transparent}
+#tabs button.on:before{content:'';position:absolute;top:-9px;left:50%;width:18px;height:1px;margin-left:-9px;background:var(--gold)}
+#tabs .scan{flex:none;width:50px;height:50px;margin:0 6px;border-radius:50%;background:transparent;border:1px solid var(--ink);color:var(--ink);box-shadow:none}
+#tabs .scan svg{width:22px;height:22px;stroke-width:1.1}
+
+/* Vitrina: catálogo de boutique */
+.search{margin:16px 18px 4px;padding:10px 0;border-radius:0;background:transparent;border:0;border-bottom:1px solid var(--line)}
+.search input{font-size:14px;font-weight:300}
+.filters{padding:14px 18px 22px}
+#grid{gap:34px 16px;grid-template-columns:repeat(auto-fill,minmax(min(44%,250px),1fr))}
+.card{border-radius:0;background:none;box-shadow:none;overflow:visible}
+.card .ph{background:radial-gradient(ellipse 70% 62% at 50% 46%,#221d17,#0e0d0b 78%)}
+.card .meta{position:static;padding:14px 4px 0;background:none;text-align:center}
+.card .brand{font-size:9px;letter-spacing:.32em;font-weight:400}
+.card .model{font-size:19px;font-weight:400;margin-top:5px;line-height:1.15}
+.card .badges{top:8px;left:8px;right:8px}
+.badge{border-radius:0;background:rgba(11,10,9,.55);font-size:8.5px;letter-spacing:.2em;padding:4px 7px;font-weight:400;border:1px solid rgba(236,231,220,.15)}
+@media (hover:hover){.card:hover img{transform:scale(1.025)}}
+.empty .ring{border:1px solid var(--line)}
+.empty h3{font-weight:300}
+
+/* Inventario y Combinar */
+.pad{padding:22px 18px 0;max-width:760px;margin:0 auto}
+.pad h3{font-weight:300;font-size:34px}
+.q{font-size:9.5px;letter-spacing:.3em;color:var(--ink3);font-weight:400;margin:26px 0 12px;display:flex;align-items:center;gap:12px}
+.q:after{content:'';flex:1;height:1px;background:var(--line)}
+.stats{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:18px 0 20px}
+.stat{border-radius:0;background:transparent;padding:16px 4px;text-align:center}
+.stat+.stat{border-left:1px solid var(--line)}
+.stat b{font-weight:300;font-size:34px}
+.stat span{font-size:9px;letter-spacing:.22em;text-transform:uppercase}
+.bars .row{border-bottom:1px solid var(--line);padding:11px 0}
+.bars .row .bar{height:1px;background:var(--line)}
+.bars .row .bar i{background:var(--gold)}
+.bars .row small{font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.pick{border-radius:0;background:transparent;border-top:1px solid var(--line);box-shadow:none;margin-top:0;padding:18px 0}
+.pick.top{background:transparent;box-shadow:none}
+.pick .model{font-weight:400}
+.lead{font-weight:300}
+
+/* Ficha */
+.ficha h1{font-weight:300;letter-spacing:.005em}
+.ficha .story{font-size:20px;color:#dcd3c2}
+.ficha h4{font-size:9.5px;letter-spacing:.32em;font-weight:400}
+.specs{border-radius:0;background:transparent;border-top:1px solid var(--line);gap:0}
+.specs div{background:transparent;border-bottom:1px solid var(--line);padding:13px 2px}
+.specs dt{font-size:9px;letter-spacing:.22em}
+.specs dd{font-weight:300}
+.match .m{border-radius:0;background:transparent;border:1px solid var(--line)}
+.match .m b{font-size:9px;letter-spacing:.24em;font-weight:400}
+.match .opts span{border-radius:0;background:transparent;border:1px solid var(--line);font-size:12.5px}
+#thumbs button{box-shadow:0 0 0 1px rgba(236,231,220,.14)}
+#thumbs button.on{box-shadow:0 0 0 1px var(--gold)}
+#stage .hint{border-radius:0;font-size:9.5px;letter-spacing:.26em;background:rgba(11,10,9,.5)}
+#stage .zbtns button,.sheet .close,.sheet .back{border-radius:50%}
+#loupeNote{border-radius:0;letter-spacing:.2em;font-size:9.5px;text-transform:uppercase}
+
+/* Formulario */
+.form h3{font-weight:300}
+.form label{font-size:9.5px;letter-spacing:.24em}
+.form input,.form textarea,.form select{border-radius:0;background:transparent;border:0;border-bottom:1px solid var(--line);padding:11px 0;font-weight:300}
+.form textarea{border:1px solid var(--line);padding:12px}
+.form select{background:var(--bg)}
+.bigscan{border-radius:0;background:transparent;box-shadow:none;border:1px solid var(--line)}
+.bigscan b{font-weight:400}
+.bigscan .r{background:transparent;border:1px solid var(--ink);color:var(--ink)}
+.research{border-radius:0;background:transparent;border:1px solid var(--line)}
+.photos .add{border:1px solid var(--line)}
+
+/* Avisos */
+#toast{border-radius:0;font-size:12px;letter-spacing:.06em;background:var(--ink)}
+#scan .head b,#adjust .top b{font-weight:300;letter-spacing:.04em}
+#tabs{padding-left:max(6px,calc(50% - 280px));padding-right:max(6px,calc(50% - 280px))}
+#grid,.filters,.search{max-width:1240px}
+@media (min-width:1280px){#grid{margin:0 auto}.filters,.search{margin-left:auto;margin-right:auto}}
+.sabias{border:1px solid var(--line);padding:20px 20px 18px}
+.sabias p{font-family:var(--serif);font-size:19px;line-height:1.45;color:#ddd3c1;margin:10px 0 14px}
+.gloss details{border-bottom:1px solid var(--line)}
+.gloss summary{list-style:none;cursor:pointer;padding:14px 0;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.gloss summary::-webkit-details-marker{display:none}
+.gloss summary:after{content:'+';color:var(--gold);font-size:18px;font-weight:300}
+.gloss details[open] summary:after{content:'–'}
+.gloss p{padding:0 0 16px;color:var(--ink2);line-height:1.6;font-size:14.5px}
+.hist>div,.care>div{display:grid;grid-template-columns:62px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.hist b{font-family:var(--serif);font-size:22px;font-weight:400;color:var(--gold2);line-height:1.1}
+.care span{font-family:var(--serif);font-size:22px;color:var(--gold2);line-height:1.1}
+.hist h5,.care h5{font-size:14.5px;font-weight:500;margin-bottom:4px}
+.hist p,.care p{font-size:14px;color:var(--ink2);line-height:1.6}
+#vLearn .bars .row,#learn .bars .row{cursor:pointer}
+#tabs button{padding:8px 2px;font-size:8.5px;letter-spacing:.16em}
+.tags button.auto{position:relative}
+.tags button.auto:after{content:'';position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--bg)}
+.autonote{margin-top:18px;border:1px solid rgba(180,157,110,.35);padding:16px 16px 14px}
+.autonote p{margin:10px 0 8px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--ink)}
+.autonote b{font-weight:400;color:var(--ink3);font-size:10px;letter-spacing:.18em;text-transform:uppercase;margin-right:4px}
+.autonote em{font-style:normal;color:var(--ink3);font-size:12px}
+.autonote small{font-size:12px;color:var(--ink2)}
+.form .two>label{min-width:0}
+.form input,.form select,.form textarea{width:100%;min-width:0}
+</style>
+</head>
+<body>
+
+<!-- Entrada -->
+<section id="login">
+  <svg class="logo" viewBox="0 0 120 120"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9c9a3"/><stop offset=".5" stop-color="#9a8456"/><stop offset="1" stop-color="#cdb98c"/></linearGradient></defs>
+    <rect x="48" y="2" width="24" height="22" rx="4" fill="#3a3024"/><rect x="48" y="96" width="24" height="22" rx="4" fill="#3a3024"/>
+    <circle cx="60" cy="60" r="40" fill="url(#lg)"/><circle cx="60" cy="60" r="34" fill="#141820"/>
+    <g stroke="#e8dcc2" stroke-width="2.4" stroke-linecap="round"><path d="M60 31v6M60 83v6M31 60h6M83 60h6"/></g>
+    <path d="M60 60 60 40" stroke="#e8dcc2" stroke-width="3" stroke-linecap="round"/><path d="M60 60 74 68" stroke="#c9a86a" stroke-width="2.4" stroke-linecap="round"/><circle cx="60" cy="60" r="3" fill="#c9a86a"/><rect x="100" y="55" width="7" height="10" rx="2" fill="url(#lg)"/></svg>
+  <h1>Vitrina</h1>
+  <p>Tu colección de relojes, fotografiada, ordenada y siempre a mano. Solo la ve quien tú quieras.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button class="btn gold" id="btnLogin">
+      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#1a140b" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      Entrar con Google
+    </button>
+    <button class="btn ghost" id="btnDemo">Ver una demostración</button>
+  </div>
+  <div class="err hidden" id="loginErr"></div>
+  <div class="note"><svg class="i" style="width:18px;height:18px;color:var(--gold)" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <span>Las fotos y las fichas viven solo en tu Google Drive. Esta página no tiene servidor, no guarda nada en el teléfono y se cierra sola si no la usas.</span></div>
+</section>
+
+<!-- App -->
+<section id="app" class="hidden">
+  <header id="top">
+    <div><h2 id="colTitle">Vitrina</h2><small id="colSub"></small></div>
+    <div class="tools">
+      <button class="icon" id="btnPrint" title="Inventario en PDF"><svg class="i" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 18H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/></svg></button>
+      <button class="icon" id="btnOut" title="Cerrar con llave"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <div class="view on" id="vVitrina">
+      <div class="search"><svg class="i" style="width:18px;height:18px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Buscar marca, modelo, año…" enterkeyhint="search"></div>
+      <div class="filters" id="filters"></div>
+      <div id="grid"></div>
+      <div class="sabias hidden" id="vSabias" style="margin:44px 18px 0"></div>
+    </div>
+    <div class="view" id="vHoy"></div>
+    <div class="view" id="vInv"></div>
+    <div class="view" id="vLearn"></div>
+  </main>
+  <nav id="tabs">
+    <button class="on" data-v="vVitrina"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="3.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="3.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="3.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="3.5"/></svg>Vitrina</button>
+    <button data-v="vInv"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Inventario</button>
+    <button class="scan hidden" id="btnScan" title="Escanear un reloj"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="4"/></svg></button>
+    <button data-v="vHoy"><svg class="i" viewBox="0 0 24 24"><path d="M20 7 12 3 4 7l8 4 8-4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg>Combinar</button>
+    <button data-v="vLearn"><svg class="i" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>Aprender</button>
+  </nav>
+</section>
+
+<!-- Ficha -->
+<section class="sheet" id="detail">
+  <button class="icon close" data-close title="Cerrar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="layout">
+    <div id="stage">
+      <canvas id="stageCv"></canvas>
+      <div id="loupeNote" style="opacity:0"></div>
+      <div class="hint" id="stageHint"></div>
+      <div class="zbtns">
+        <button class="icon" id="zIn" title="Acercar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg></button>
+        <button class="icon hidden" id="zOut" title="Alejar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6"/></svg></button>
+      </div>
+      <div id="thumbs"></div>
+    </div>
+    <div class="ficha" id="ficha"></div>
+  </div>
+</section>
+
+<!-- Aprender: ficha de marca o modelo -->
+<section class="sheet" id="learn" style="z-index:60">
+  <button class="icon close" data-close title="Cerrar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="ficha" id="learnBody" style="padding-top:calc(64px + var(--safe-t))"></div>
+</section>
+
+<!-- Formulario -->
+<section class="sheet" id="editor">
+  <button class="icon close" data-close title="Cerrar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <form class="form" id="eForm" autocomplete="off">
+    <div class="kicker" id="eKick">Nuevo reloj</div>
+    <h3 id="eTitle">Las fotos</h3>
+    <button type="button" class="bigscan" id="eScan"><div class="r"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="4"/></svg></div>
+      <div><b id="eScanT">Escanear con la cámara</b><span id="eScanS">Esfera, vuelta de 360° y trasera. Tú solo vas girando el reloj; la app te guía.</span></div></button>
+    <div class="photos" id="ePhotos"></div>
+    <div class="autonote hidden" id="eAuto"></div>
+    <label style="margin-top:22px">Marca<input name="marca" required placeholder="Omega, Seiko, Rolex…" list="marcas" autocapitalize="words"></label>
+    <div class="two">
+      <label>Modelo<input name="modelo" placeholder="Seamaster, Speedmaster…" autocapitalize="words"></label>
+      <label>Año<input name="anio" inputmode="numeric" placeholder="1972, años 60…"></label>
+    </div>
+    <label>Su historia<textarea name="historia" placeholder="Cómo llegó a ti, cuándo lo estrenaste, alguna anécdota…"></textarea></label>
+
+    <label>Estilo<div class="tags" data-tags="estilo" data-multi="1"></div></label>
+    <label>Color de la esfera<div class="tags" data-tags="esfera"></div></label>
+    <label>Caja<div class="tags" data-tags="metal"></div></label>
+    <label>Correa<div class="tags" data-tags="correa"></div></label>
+    <label id="eCorreaColor">Color de la correa<div class="tags" data-tags="correaColor"></div></label>
+
+    <details id="eMore">
+      <summary>Más detalles técnicos</summary>
+      <div class="two">
+        <label>Referencia<input name="referencia" placeholder="ST 145.022"></label>
+        <label>Nº de serie<input name="serie" placeholder="Opcional"></label>
+      </div>
+      <div class="two">
+        <label>Movimiento<select name="movimiento"><option value="">—</option><option value="automatico">Automático</option><option value="manual">Cuerda manual</option><option value="cuarzo">Cuarzo</option><option value="solar">Solar</option><option value="otro">Otro</option></select></label>
+        <label>Calibre<input name="calibre" placeholder="861, 7S26…"></label>
+      </div>
+      <div class="two">
+        <label>Diámetro (mm)<input name="diametro" inputmode="decimal" placeholder="40"></label>
+        <label>Cristal<select name="cristal"><option value="">—</option><option>Zafiro</option><option>Mineral</option><option>Hesalita (acrílico)</option></select></label>
+      </div>
+      <div class="two">
+        <label>Hermeticidad<input name="agua" placeholder="100 m"></label>
+        <label>Complicaciones<input name="complicaciones" placeholder="Fecha, cronógrafo…"></label>
+      </div>
+      <div class="two">
+        <label>Cómo llegó<input name="procedencia" placeholder="Regalo, herencia, compra…"></label>
+        <label>Desde cuándo lo tienes<input name="desde" placeholder="1985"></label>
+      </div>
+      <div class="two">
+        <label>Última revisión<input name="revision" type="month"></label>
+        <label>Caja y papeles<select name="papeles"><option value="">—</option><option>Caja y papeles</option><option>Solo caja</option><option>Solo papeles</option><option>Sin caja ni papeles</option></select></label>
+      </div>
+      <label>Dónde se guarda<input name="lugar" placeholder="Cajón del escritorio, caja fuerte…"></label>
+    </details>
+
+    <div class="research">
+      <p><b style="color:var(--ink)">Contar su historia.</b> Busca la marca y el modelo en Wikipedia y te propone textos para la ficha. Solo se envían la marca y el modelo, nunca fotos ni datos tuyos.</p>
+      <div style="margin-top:12px"><button type="button" class="btn small" id="eSearch">Buscar información</button></div>
+      <div id="eResults"></div>
+    </div>
+    <label>Sobre el reloj y la marca<textarea name="ampliada" style="min-height:150px" placeholder="Aquí se añade lo que encuentres. Puedes escribir o retocar a mano."></textarea></label>
+
+    <div class="bar">
+      <button type="button" class="btn danger small hidden" id="eDelete">Quitar de la vitrina</button><span></span>
+      <div style="display:flex;gap:10px"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn gold" id="eSave">Guardar</button></div>
+    </div>
+    <datalist id="marcas"></datalist>
+  </form>
+</section>
+
+<!-- Escáner -->
+<section id="scan" class="hidden">
+  <video id="sVideo" playsinline muted autoplay></video>
+  <img class="ghost hidden" id="sGhost" alt="">
+  <canvas class="mask" id="sMask"></canvas>
+  <div class="head"><b id="sTitle">Esfera</b><span id="sHelp"></span><div class="steps" id="sSteps"></div></div>
+  <div class="count hidden" id="sCount"></div>
+  <div class="foot">
+    <button class="side" id="sCancel"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Salir</button>
+    <button class="shutter" id="sShot" title="Hacer foto"><i></i></button>
+    <button class="side" id="sNext"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span id="sNextT">Saltar</span></button>
+  </div>
+  <div class="flash" id="sFlash"></div>
+</section>
+
+<!-- Ajuste de una foto -->
+<section id="adjust" class="hidden">
+  <div class="top"><b>Encuadrar</b><span>Arrastra y pellizca para dejar el reloj dentro del círculo</span></div>
+  <div id="aStage"><canvas id="aCv"></canvas></div>
+  <div class="ctl">
+    <label><span>Girar</span><input type="range" id="aRot" min="-45" max="45" step="0.5" value="0"></label>
+    <label><span>Luz</span><input type="range" id="aLuz" min="-40" max="40" value="0"></label>
+    <label><span>Contraste</span><input type="range" id="aCon" min="-40" max="40" value="0"></label>
+    <div class="row"><button class="btn ghost small" id="aCancel">Cancelar</button><button class="btn ghost small" id="aRot90">Girar 90°</button><button class="btn gold small" id="aOk">Usar</button></div>
+  </div>
+</section>
+
+<input type="file" accept="image/*" id="fileOne" hidden>
+<input type="file" accept="image/*" id="fileMany" multiple hidden>
+<div id="print"></div>
+<div id="toast"></div>
+<div id="busy" class="hidden"><div><i></i><span id="busyMsg">Un momento…</span></div></div>
+<script src="enciclopedia.js"></script>
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paras = s => String(s || '').split(/\n\s*\n|\n/).map(t => t.trim()).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+const SVG = {
+  check: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
+  wrist: '<svg class="i" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><rect x="8" y="18" width="8" height="4" rx="1"/><circle cx="12" cy="12" r="6"/><path d="M12 9v3l2 1"/></svg>',
+  edit: '<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  spin: '<svg class="i" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M3 12a9 4 0 0 0 18 0M21 12a9 4 0 0 0-18 0"/><path d="m17 15 3-3 1 4"/></svg>',
+};
+
+const DATA_NAME = 'vitrina-relojes.json';
+const FOLDER_NAME = 'Vitrina de relojes';
+const SCOPES = 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file';
+
+/* =================== Catálogos para fichas y combinaciones =================== */
+const TAGS = {
+  estilo: [['vestir', 'Vestir'], ['diario', 'Diario'], ['deportivo', 'Deportivo'], ['buceo', 'Buceo'], ['piloto', 'Aviador / viaje'], ['cronografo', 'Cronógrafo'], ['vintage', 'Vintage']],
+  esfera: [['negro', 'Negra', '#121212'], ['blanco', 'Blanca', '#f1eee6'], ['plata', 'Plateada', 'linear-gradient(135deg,#e6e8ea,#a7abb0)'], ['azul', 'Azul', '#1f3f78'], ['verde', 'Verde', '#2f5a3e'], ['gris', 'Gris', '#5d6166'], ['champan', 'Champán', 'linear-gradient(135deg,#efdcb2,#c2a671)'], ['marron', 'Marrón', '#6b4a2f'], ['rojo', 'Burdeos', '#6e1f2b'], ['naranja', 'Naranja', '#d86a1e']],
+  metal: [['acero', 'Acero', 'linear-gradient(135deg,#f0f1f2,#9ea3a8)'], ['oro', 'Oro', 'linear-gradient(135deg,#f6e2a0,#b98d2c)'], ['rosa', 'Oro rosa', 'linear-gradient(135deg,#f4cdb4,#b9785a)'], ['bicolor', 'Bicolor', 'linear-gradient(90deg,#d9dcdf 50%,#d4af37 50%)'], ['titanio', 'Titanio', 'linear-gradient(135deg,#a8abae,#5e6265)'], ['negro', 'Negro', '#222']],
+  correa: [['armis', 'Armis de metal'], ['cuero', 'Cuero'], ['caucho', 'Caucho'], ['tela', 'Tela / NATO']],
+  correaColor: [['negro', 'Negra', '#141414'], ['marron', 'Marrón', '#5a3a22'], ['cognac', 'Coñac', '#a0622f'], ['azul', 'Azul', '#22355e'], ['gris', 'Gris', '#6b6e72'], ['verde', 'Verde', '#3f5638'], ['otro', 'Otro', 'linear-gradient(135deg,#c44,#d9a441,#3a7)']],
+};
+const ROPA = [['marino', 'Azul marino', '#1d2b48'], ['gris', 'Gris', '#76787b'], ['negro', 'Negro', '#121212'], ['beige', 'Beige / marrón', '#a98a64'], ['blanco', 'Blanco', '#f0eee8'], ['verde', 'Verde / oliva', '#59603b'], ['vaquero', 'Vaqueros', '#4a6283'], ['color', 'Colores vivos', 'linear-gradient(135deg,#d6443b,#e7b23c,#2f8f6b)']];
+const CALZADO = [['negro', 'Negros', '#141414'], ['marron', 'Marrones', '#5a3a22'], ['deportivas', 'Deportivas', 'linear-gradient(135deg,#f2f2f2,#bfc3c7)']];
+const OCASION = [['trabajo', 'Trabajo'], ['evento', 'Boda o cena elegante'], ['finde', 'Fin de semana'], ['deporte', 'Deporte o playa'], ['viaje', 'De viaje']];
+const label = (k, v) => (TAGS[k] || []).find(x => x[0] === v)?.[1] || '';
+const swatch = (k, v) => (TAGS[k] || []).find(x => x[0] === v)?.[2];
+const MOV = { automatico: 'Automático', manual: 'Cuerda manual', cuarzo: 'Cuarzo', solar: 'Solar', otro: 'Otro' };
+const MARCAS = ['Omega', 'Rolex', 'Tudor', 'Seiko', 'Grand Seiko', 'Citizen', 'Casio', 'Longines', 'Tissot', 'TAG Heuer', 'Heuer', 'Breitling', 'IWC', 'Jaeger-LeCoultre', 'Cartier', 'Patek Philippe', 'Audemars Piguet', 'Vacheron Constantin', 'Zenith', 'Hamilton', 'Oris', 'Certina', 'Mido', 'Rado', 'Baume & Mercier', 'Panerai', 'Hublot', 'Bulova', 'Orient', 'Festina', 'Lotus', 'Viceroy', 'Cauny', 'Duward', 'Radiant', 'Universal Genève', 'Eterna', 'Movado', 'Junghans', 'Nomos', 'Sinn', 'Swatch', 'Doxa', 'Blancpain', 'Breguet', 'Chopard', 'Girard-Perregaux', 'Ulysse Nardin', 'Montblanc', 'Frederique Constant', 'Raymond Weil', 'Maurice Lacroix', 'Glashütte Original', 'A. Lange & Söhne', 'Enicar', 'Favre-Leuba', 'Vulcain', 'Poljot', 'Vostok', 'Raketa'];
+
+/* Reglas de combinación (lo que aconsejan las guías de estilo clásicas) */
+const ARMONIA = { // esfera -> ropa -> 0..3
+  negro: { marino: 2, gris: 3, negro: 3, beige: 1, blanco: 3, verde: 2, vaquero: 2, color: 2 },
+  blanco: { marino: 3, gris: 3, negro: 3, beige: 2, blanco: 2, verde: 2, vaquero: 3, color: 2 },
+  plata: { marino: 3, gris: 3, negro: 3, beige: 2, blanco: 2, verde: 2, vaquero: 3, color: 2 },
+  azul: { marino: 3, gris: 3, negro: 1, beige: 3, blanco: 3, verde: 1, vaquero: 3, color: 2 },
+  verde: { marino: 1, gris: 2, negro: 2, beige: 3, blanco: 3, verde: 2, vaquero: 3, color: 1 },
+  gris: { marino: 2, gris: 2, negro: 3, beige: 2, blanco: 3, verde: 2, vaquero: 2, color: 2 },
+  champan: { marino: 3, gris: 2, negro: 1, beige: 3, blanco: 2, verde: 2, vaquero: 2, color: 1 },
+  marron: { marino: 2, gris: 1, negro: 0, beige: 3, blanco: 3, verde: 3, vaquero: 3, color: 1 },
+  rojo: { marino: 2, gris: 3, negro: 2, beige: 2, blanco: 3, verde: 0, vaquero: 3, color: 0 },
+  naranja: { marino: 3, gris: 3, negro: 2, beige: 1, blanco: 3, verde: 1, vaquero: 3, color: 0 },
+};
+const OCASION_ESTILO = {
+  trabajo: { vestir: 3, diario: 2.5, vintage: 2, cronografo: 1.5, piloto: 1, buceo: .5, deportivo: .5 },
+  evento: { vestir: 4, vintage: 2.5, diario: 1, cronografo: 0, piloto: -1, deportivo: -2, buceo: -2 },
+  finde: { diario: 3, deportivo: 2.5, buceo: 2.5, piloto: 2.5, cronografo: 2.5, vintage: 2, vestir: 0 },
+  deporte: { buceo: 4, deportivo: 3, piloto: 1, cronografo: 1, diario: 1, vintage: -2, vestir: -3 },
+  viaje: { piloto: 3.5, diario: 2.5, deportivo: 2, buceo: 2, cronografo: 2, vintage: 1, vestir: 0 },
+};
+const ROPA_NOMBRE = Object.fromEntries(ROPA.map(r => [r[0], r[1].toLowerCase()]));
+function scoreWatch(w, o) {
+  const why = []; let s = 0;
+  const estilos = w.estilo?.length ? w.estilo : ['diario'];
+  if (o.ocasion) {
+    const tab = OCASION_ESTILO[o.ocasion];
+    const best = estilos.reduce((a, e) => Math.max(a, tab[e] ?? 0), -9);
+    s += best * 1.4;
+    const e = estilos.find(e => (tab[e] ?? 0) === best);
+    if (best >= 3) why.push(`<b>${OCASION.find(x => x[0] === o.ocasion)[1]}</b>: un reloj ${({ vestir: 'de vestir', diario: 'de diario', deportivo: 'deportivo', buceo: 'de buceo', piloto: 'de aviador', cronografo: 'cronógrafo', vintage: 'vintage' })[e] || ''} es justo lo que pide`);
+    if (o.ocasion === 'evento' && ['caucho', 'tela'].includes(w.correa)) { s -= 3; }
+    if (o.ocasion === 'deporte' && w.correa === 'cuero') { s -= 2; why.push('ojo: el cuero sufre con el agua y el sudor'); }
+    if (o.ocasion === 'evento' && ['oro', 'rosa'].includes(w.metal)) { s += 1; why.push('el oro luce en una ocasión especial'); }
+  }
+  if (o.ropa && w.esfera && ARMONIA[w.esfera]) {
+    const h = ARMONIA[w.esfera][o.ropa] ?? 1;
+    s += h * 1.2;
+    if (h >= 3) why.push(`esfera ${label('esfera', w.esfera).toLowerCase()} con ${ROPA_NOMBRE[o.ropa]}: ${w.esfera === 'azul' && o.ropa === 'marino' ? 'tono sobre tono, muy elegante' : 'combinación clásica'}`);
+    if (h === 0) why.push(`la esfera ${label('esfera', w.esfera).toLowerCase()} choca un poco con ${ROPA_NOMBRE[o.ropa]}`);
+  }
+  if (o.calzado) {
+    if (w.correa === 'cuero' && w.correaColor) {
+      const cc = w.correaColor === 'cognac' ? 'marron' : w.correaColor;
+      if (o.calzado === cc) { s += 3; why.push(`correa ${label('correaColor', w.correaColor).toLowerCase()} a juego con zapatos y cinturón`); }
+      else if (o.calzado === 'deportivas') s += 0;
+      else if (['negro', 'marron'].includes(cc)) { s -= 2.5; why.push('la correa no va con el color de los zapatos'); }
+    } else if (w.correa === 'armis') { s += 1; if (o.calzado !== 'deportivas') why.push('el armis de metal va con cualquier zapato'); }
+    else if (['caucho', 'tela'].includes(w.correa) && o.calzado === 'deportivas') { s += 2; why.push('correa informal, ideal con deportivas'); }
+  }
+  if (o.ropa === 'beige' && ['oro', 'rosa'].includes(w.metal)) { s += 1; why.push('el dorado calienta los tonos tierra'); }
+  if (o.ropa === 'negro' && w.metal === 'negro') s += 1;
+  if (w.movimiento === 'automatico' || w.movimiento === 'manual') {
+    const rev = w.revision ? daysBetween(w.revision + '-01', today()) / 365 : null;
+    if (rev !== null && rev > 7 && o.ocasion === 'deporte') { s -= 1; why.push('hace años de su última revisión: mejor no mojarlo'); }
+  }
+  // desempate estable durante el día
+  let h = 0; for (const c of w.id + today()) h = (h * 31 + c.charCodeAt(0)) | 0;
+  s += ((h >>> 0) % 100) / 400;
+  return { s, why };
+}
+function matchesFor(w) {
+  const ropa = w.esfera && ARMONIA[w.esfera] ? ROPA.filter(r => (ARMONIA[w.esfera][r[0]] ?? 0) >= 3) : [];
+  const estilos = w.estilo?.length ? w.estilo : null;
+  const ocas = estilos ? OCASION.filter(([k]) => estilos.some(e => (OCASION_ESTILO[k][e] ?? 0) >= 2.5)) : [];
+  let calzado = null;
+  if (w.correa === 'cuero' && w.correaColor) calzado = (w.correaColor === 'negro' ? 'Zapatos y cinturón negros' : ['marron', 'cognac'].includes(w.correaColor) ? 'Zapatos y cinturón marrones' : 'Cinturón de un tono parecido a la correa');
+  else if (w.correa === 'armis') calzado = 'Cualquier zapato: el metal va con todo';
+  else if (['caucho', 'tela'].includes(w.correa)) calzado = 'Deportivas, náuticos o calzado informal';
+  return { ropa, ocas, calzado };
+}
+function lastWorn(w) { return (w.usos || []).slice().sort().pop() || null; }
+
+/* =================== Estado =================== */
+const state = {
+  mode: null, token: null, tokenExp: 0,
+  dataFile: null, folderId: null, canEdit: false,
+  col: { titulo: 'Vitrina', relojes: [] },
+  urls: new Map(),
+  filter: 'todos',
+  hoy: { ocasion: null, ropa: null, calzado: null },
+  draft: null, found: [],
+};
+function toast(msg, ms = 2800) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms);
+}
+function busy(msg) { $('#busyMsg').textContent = msg || 'Un momento…'; $('#busy').classList.toggle('hidden', !msg); }
+
+/* =================== Google Drive =================== */
+let tokenClient = null, tokenWaiter = null;
+function loadGis() {
+  return new Promise((res, rej) => {
+    if (window.google?.accounts?.oauth2) return res();
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar el acceso de Google. ¿Hay conexión?'));
+    document.head.appendChild(s);
+  });
+}
+async function getToken(interactive) {
+  if (state.token && Date.now() < state.tokenExp - 60000) return state.token;
+  await loadGis();
+  if (!tokenClient) {
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID, scope: SCOPES,
+      callback: r => {
+        const w = tokenWaiter; tokenWaiter = null;
+        if (r.error) return w?.rej(new Error(r.error_description || r.error));
+        state.token = r.access_token; state.tokenExp = Date.now() + (r.expires_in || 3600) * 1000;
+        w?.res(state.token);
+      },
+      error_callback: e => { const w = tokenWaiter; tokenWaiter = null; w?.rej(new Error(e.type === 'popup_closed' ? 'Se cerró la ventana de Google.' : 'Google no permitió la entrada.')); },
+    });
+  }
+  return new Promise((res, rej) => { tokenWaiter = { res, rej }; tokenClient.requestAccessToken({ prompt: interactive ? '' : 'none' }); });
+}
+async function api(url, opts = {}, retry = true) {
+  const token = await getToken(true);
+  const r = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + token } });
+  if (r.status === 401 && retry) { state.token = null; return api(url, opts, false); }
+  if (!r.ok) { let m = r.status + ''; try { m = (await r.json()).error.message; } catch {} throw new Error('Google Drive: ' + m); }
+  return r;
+}
+const DRIVE = 'https://www.googleapis.com/drive/v3/files';
+const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+async function driveFind(q, fields = 'files(id,name,parents,capabilities(canEdit,canAddChildren))') {
+  const u = `${DRIVE}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent(fields)}&spaces=drive&includeItemsFromAllDrives=true&supportsAllDrives=true&pageSize=20`;
+  return (await (await api(u)).json()).files || [];
+}
+async function driveCreate(meta, blob) {
+  if (!blob) return (await api(`${DRIVE}?fields=id&supportsAllDrives=true`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta) })).json();
+  const b = 'vit' + uid();
+  const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${blob.type || 'application/octet-stream'}\r\n\r\n`, blob, `\r\n--${b}--`]);
+  return (await api(`${UPLOAD}?uploadType=multipart&fields=id&supportsAllDrives=true`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body })).json();
+}
+async function driveWriteJson(id, obj) { await api(`${UPLOAD}/${id}?uploadType=media&supportsAllDrives=true`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }); }
+async function driveReadJson(id) { return (await api(`${DRIVE}/${id}?alt=media&supportsAllDrives=true`)).json(); }
+async function driveTrash(id) { try { await api(`${DRIVE}/${id}?supportsAllDrives=true`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"trashed":true}' }); } catch (e) { console.warn(e); } }
+
+async function startDrive() {
+  state.mode = 'drive';
+  busy('Abriendo la vitrina…');
+  try {
+    await getToken(true);
+    const files = await driveFind(`name='${DATA_NAME}' and trashed=false`);
+    if (files.length) {
+      files.sort((a, b) => (b.capabilities?.canEdit ? 1 : 0) - (a.capabilities?.canEdit ? 1 : 0));
+      const f = files[0];
+      state.dataFile = f; state.folderId = f.parents?.[0];
+      state.col = await driveReadJson(f.id);
+      state.canEdit = !!f.capabilities?.canEdit;
+    } else {
+      busy();
+      if (!confirm('No encuentro ninguna vitrina compartida contigo.\n\n¿Quieres crear una nueva en tu Google Drive? (Si alguien ya te la ha compartido, pídele que te comparta la carpeta "' + FOLDER_NAME + '" y vuelve a entrar.)')) { logout(true); return; }
+      busy('Creando la carpeta privada en tu Drive…');
+      const folder = await driveCreate({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder', description: 'Fotos y fichas de la colección de relojes. Privada: compártela solo con quien tú quieras.' });
+      state.folderId = folder.id;
+      state.col = { version: 1, titulo: 'Vitrina', creada: new Date().toISOString(), relojes: [] };
+      const f = await driveCreate({ name: DATA_NAME, parents: [folder.id], mimeType: 'application/json' }, new Blob([JSON.stringify(state.col)], { type: 'application/json' }));
+      state.dataFile = { id: f.id, parents: [folder.id] };
+      state.canEdit = true;
+      toast('Vitrina creada en tu Drive, carpeta «' + FOLDER_NAME + '»', 4500);
+    }
+    state.col.relojes ||= [];
+    enterApp();
+  } catch (e) { console.error(e); logout(true); showLoginError(e.message); }
+  finally { busy(); }
+}
+function showLoginError(m) { const el = $('#loginErr'); el.textContent = m; el.classList.toggle('hidden', !m); }
+async function saveCol(mutator) {
+  if (state.mode === 'demo') { mutator(state.col); return; }
+  const fresh = await driveReadJson(state.dataFile.id);
+  fresh.relojes ||= [];
+  mutator(fresh);
+  fresh.actualizada = new Date().toISOString();
+  await driveWriteJson(state.dataFile.id, fresh);
+  state.col = fresh;
+}
+
+/* Imágenes: se descargan de Drive y viven solo en memoria mientras la app está abierta */
+const DEMO_GEN = {};
+async function imageUrl(fileId) {
+  if (!fileId) return null;
+  if (fileId instanceof Blob) { if (!state.urls.has(fileId)) state.urls.set(fileId, URL.createObjectURL(fileId)); return state.urls.get(fileId); }
+  if (state.urls.has(fileId)) return state.urls.get(fileId);
+  const p = (async () => {
+    if (state.mode === 'demo') return DEMO_GEN[fileId] ? DEMO_GEN[fileId]() : null;
+    const blob = await (await api(`${DRIVE}/${fileId}?alt=media&supportsAllDrives=true`)).blob();
+    return URL.createObjectURL(blob);
+  })();
+  state.urls.set(fileId, p);
+  try { const u = await p; state.urls.set(fileId, u); return u; } catch (e) { state.urls.delete(fileId); throw e; }
+}
+const imgCache = new Map();
+function loadImg(fileId) {
+  if (!fileId) return Promise.resolve(null);
+  if (imgCache.has(fileId)) return imgCache.get(fileId);
+  const p = imageUrl(fileId).then(u => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; }));
+  imgCache.set(fileId, p); p.catch(() => imgCache.delete(fileId));
+  return p;
+}
+
+function logout(silent, why) {
+  if (state.token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(state.token, () => {});
+  for (const u of state.urls.values()) if (typeof u === 'string' && u.startsWith('blob:')) URL.revokeObjectURL(u);
+  imgCache.clear();
+  Object.assign(state, { token: null, tokenExp: 0, mode: null, urls: new Map(), dataFile: null, col: { relojes: [] }, canEdit: false, draft: null });
+  stopCamera();
+  $$('.sheet').forEach(s => s.classList.remove('open'));
+  $('#scan').classList.add('hidden'); $('#adjust').classList.add('hidden');
+  $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+  $('.demo-tag')?.remove(); $('#print').innerHTML = '';
+  showLoginError(why || '');
+}
+
+/* Cierre automático por inactividad y ocultar al cambiar de app */
+let lastTouch = Date.now();
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastTouch = Date.now(); }, { passive: true }));
+setInterval(() => {
+  if (state.mode === 'drive' && Date.now() - lastTouch > AUTO_LOCK_MIN * 60000) logout(true, 'Se cerró sola por seguridad tras ' + AUTO_LOCK_MIN + ' minutos sin usarla.');
+}, 20000);
+document.addEventListener('visibilitychange', () => {
+  document.body.style.filter = document.hidden && state.mode ? 'blur(24px)' : '';
+  if (!document.hidden && state.mode === 'drive' && Date.now() - lastTouch > AUTO_LOCK_MIN * 60000) logout(true, 'Se cerró sola por seguridad tras ' + AUTO_LOCK_MIN + ' minutos sin usarla.');
+});
+
+/* =================== Utilidades de reloj =================== */
+const heroOf = w => (w.fotos || []).find(f => f.tipo === 'esfera') || (w.fotos || []).find(f => f.tipo !== 'giro') || (w.fotos || [])[0];
+const giroOf = w => (w.fotos || []).filter(f => f.tipo === 'giro');
+const nombre = w => [w.marca, w.modelo].filter(Boolean).join(' ') || 'Reloj';
+function edad(w) { const m = String(w.anio || '').match(/(1[89]\d\d|20\d\d)/); if (!m) return null; const n = new Date().getFullYear() - +m[1]; return n >= 1 ? n : null; }
+function story(w) {
+  const bits = [];
+  let s = nombre(w);
+  if (w.movimiento && MOV[w.movimiento] && w.movimiento !== 'otro') s += ' ' + MOV[w.movimiento].toLowerCase();
+  if (w.anio) s += /^\d/.test(w.anio) ? ` de ${w.anio}` : `, ${w.anio}`;
+  const caja = [w.metal && `caja de ${label('metal', w.metal).toLowerCase()}`, w.diametro && `${w.diametro} mm`].filter(Boolean).join(' de ');
+  if (caja) bits.push(caja);
+  if (w.esfera) bits.push(`esfera ${label('esfera', w.esfera).toLowerCase()}`);
+  if (w.correa) bits.push(w.correa === 'armis' ? 'armis de metal' : `correa de ${label('correa', w.correa).toLowerCase()}${w.correaColor && w.correaColor !== 'otro' ? ' ' + label('correaColor', w.correaColor).toLowerCase() : ''}`);
+  if (bits.length) s += ', ' + (bits.length > 1 ? bits.slice(0, -1).join(', ') + ' y ' + bits.at(-1) : bits[0]);
+  s += '.';
+  const e = edad(w); if (e) s += ` Tiene ${e} ${e === 1 ? 'año' : 'años'}.`;
+  return s;
+}
+
+/* =================== Entrada en la app =================== */
+function enterApp() {
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#btnScan').classList.toggle('hidden', !state.canEdit);
+  $('#colTitle').textContent = state.col.titulo || 'Vitrina';
+  showView('vVitrina');
+  renderAll();
+}
+function renderAll() { renderHeader(); renderFilters(); renderGrid(); if ($('#vHoy').classList.contains('on')) renderHoy(); if ($('#vInv').classList.contains('on')) renderInv(); }
+function renderHeader() {
+  const L = state.col.relojes, marcas = new Set(L.map(w => w.marca).filter(Boolean));
+  $('#colSub').textContent = L.length ? `${L.length} ${L.length === 1 ? 'reloj' : 'relojes'} · ${marcas.size} ${marcas.size === 1 ? 'marca' : 'marcas'}` : 'Colección privada';
+  if (state.mode === 'demo') $('#colSub').textContent = 'Demostración';
+}
+function showView(id) {
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === id));
+  $$('#tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === id));
+  $('main').scrollTop = 0;
+  if (id === 'vHoy') renderHoy();
+  if (id === 'vInv') renderInv();
+  if (id === 'vLearn') renderLearn();
+}
+$$('#tabs [data-v]').forEach(b => b.onclick = () => showView(b.dataset.v));
+
+function renderFilters() {
+  const L = state.col.relojes;
+  const present = TAGS.estilo.filter(([k]) => L.some(w => w.estilo?.includes(k)));
+  const metals = TAGS.metal.filter(([k]) => L.some(w => w.metal === k));
+  const f = [['todos', 'Todos'], ...present.map(([k, n]) => ['e:' + k, n.split(' ')[0]]), ...(metals.length > 1 ? metals.map(([k, n, c]) => ['m:' + k, n, c]) : [])];
+  if (!f.some(x => x[0] === state.filter)) state.filter = 'todos';
+  $('#filters').innerHTML = L.length > 1 ? f.map(([k, n, c]) => `<button class="chip ${state.filter === k ? 'on' : ''}" data-f="${k}">${c ? `<i style="background:${c}"></i>` : ''}${esc(n)}</button>`).join('') : '';
+  $$('#filters .chip').forEach(b => b.onclick = () => { state.filter = b.dataset.f; renderFilters(); renderGrid(); });
+  $('.search').classList.toggle('hidden', L.length < 4);
+}
+function visibleWatches() {
+  const q = $('#q').value.trim().toLowerCase();
+  return state.col.relojes.map((w, i) => [w, i]).filter(([w]) => {
+    if (state.filter.startsWith('e:') && !w.estilo?.includes(state.filter.slice(2))) return false;
+    if (state.filter.startsWith('m:') && w.metal !== state.filter.slice(2)) return false;
+    if (q && ![w.marca, w.modelo, w.anio, w.referencia, w.calibre, w.historia, w.procedencia, label('esfera', w.esfera)].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function renderGrid() {
+  const grid = $('#grid'), L = state.col.relojes;
+  if (!L.length) {
+    grid.style.display = 'block';
+    grid.innerHTML = `<div class="empty"><div class="ring">${SVG.wrist.replace('class="i"', 'class="i" style="width:54px;height:54px;stroke-width:1"')}</div><h3>La vitrina está vacía</h3>
+      <p>${state.canEdit ? 'Pulsa el botón dorado de abajo y escanea el primer reloj. Bastan un par de minutos: la app te va diciendo qué foto hacer.' : 'Todavía no hay relojes.'}</p></div>`;
+    return;
+  }
+  grid.style.display = '';
+  const sb = $('#vSabias'); sb.classList.remove('hidden');
+  sb.innerHTML = `<div class="kicker">¿Sabías que…?</div><p>${esc(curiosidadHoy())}</p><button class="btn small ghost">Aprender más</button>`;
+  $('button', sb).onclick = () => showView('vLearn');
+  const vis = visibleWatches();
+  grid.innerHTML = '';
+  if (!vis.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">No hay relojes con ese filtro.</div>'; return; }
+  const t = today();
+  for (const [w, i] of vis) {
+    const d = document.createElement('div'); d.className = 'card';
+    const n360 = giroOf(w).length;
+    d.innerHTML = `<div class="ph"><img alt=""></div>
+      <div class="badges"><span>${n360 >= 4 ? `<span class="badge">360°</span>` : ''}</span><span>${w.anio ? `<span class="badge">${esc(w.anio)}</span>` : ''}</span></div>
+      <div class="meta"><div class="brand">${esc(w.marca || '')}</div><div class="model">${esc(w.modelo || w.marca || 'Reloj')}</div></div>`;
+    d.onclick = () => openDetail(i);
+    grid.appendChild(d);
+    const h = heroOf(w);
+    if (h) imageUrl(h.web).then(u => { const im = $('img', d); im.onload = () => im.classList.add('on'); im.src = u; }).catch(() => {});
+  }
+}
+$('#q').oninput = renderGrid;
+
+/* =================== Combinar: qué reloj va con qué =================== */
+function swatches(list, key) {
+  return list.map(([k, n, c]) => `<button class="sw ${state.hoy[key] === k ? 'on' : ''}" data-k="${key}" data-v="${k}">${c ? `<i style="background:${c}"></i>` : ''}${esc(n)}</button>`).join('');
+}
+function renderHoy() {
+  const el = $('#vHoy'), L = state.col.relojes;
+  if (!L.length) { el.innerHTML = `<div class="empty"><h3>Primero, los relojes</h3><p>Cuando haya relojes en la vitrina, aquí verás cuál va mejor con cada ocasión y cada ropa.</p></div>`; return; }
+  const o = state.hoy, any = o.ocasion || o.ropa || o.calzado;
+  const ranked = L.map(w => ({ w, ...scoreWatch(w, o) })).sort((a, b) => b.s - a.s);
+  el.innerHTML = `<div class="pad">
+    <div class="kicker">Combinar</div>
+    <h3>¿Qué reloj va con esto?</h3>
+    <p class="lead">Elige la ocasión, el color de la ropa o los zapatos, y te ordeno los relojes de la colección de mejor a peor combinación, con el porqué.</p>
+    <div class="q">La ocasión</div><div class="opts">${swatches(OCASION, 'ocasion')}</div>
+    <div class="q">Color de la ropa</div><div class="opts">${swatches(ROPA, 'ropa')}</div>
+    <div class="q">Zapatos y cinturón</div><div class="opts">${swatches(CALZADO, 'calzado')}</div>
+    ${any ? `<div class="q" style="margin-top:28px">Los que mejor van</div><div id="picks"></div><div style="margin-top:14px"><button class="btn ghost small" id="hReset">Empezar de nuevo</button></div>` : ''}
+  </div>`;
+  $$('#vHoy .sw').forEach(b => b.onclick = () => { const k = b.dataset.k; o[k] = o[k] === b.dataset.v ? null : b.dataset.v; renderHoy(); });
+  if (!any) return;
+  $('#hReset').onclick = () => { Object.assign(o, { ocasion: null, ropa: null, calzado: null }); renderHoy(); };
+  const box = $('#picks');
+  ranked.slice(0, Math.min(3, L.length)).forEach((p, n) => {
+    const w = p.w, i = L.indexOf(w);
+    const d = document.createElement('div'); d.className = 'pick' + (n === 0 ? ' top' : '');
+    d.innerHTML = `<div class="ph"><img alt=""></div><div style="flex:1;min-width:0">
+      <div class="kicker" style="font-size:9.5px">${esc(w.marca || '')}</div><div class="model">${esc(w.modelo || w.marca)}</div>
+      <div class="why">${(p.why.length ? p.why.slice(0, 3) : ['buena opción para lo que has elegido']).map(x => '· ' + x).join('<br>')}</div></div>`;
+    d.onclick = () => openDetail(i);
+    box.appendChild(d);
+    const h = heroOf(w); if (h) imageUrl(h.web).then(u => { $('img', d).src = u; }).catch(() => {});
+  });
+}
+
+/* =================== Inventario =================== */
+const INV_SORT = { marca: 'Marca', anio: 'Año', nuevo: 'Últimos añadidos' };
+function anioNum(w) { const m = String(w.anio || '').match(/(1[89]\d\d|20\d\d)/); return m ? +m[1] : null; }
+function faltan(w) {
+  const f = [];
+  if (!(w.fotos || []).some(x => x.tipo === 'esfera')) f.push('foto de la esfera');
+  if (giroOf(w).length < 4) f.push('vuelta de 360°');
+  if (!(w.fotos || []).some(x => x.tipo === 'trasera')) f.push('foto de la trasera');
+  if (!w.anio) f.push('año');
+  if (!w.referencia) f.push('referencia');
+  if (!w.serie) f.push('nº de serie');
+  if (!w.movimiento) f.push('movimiento');
+  return f;
+}
+function renderInv() {
+  const el = $('#vInv'), L = state.col.relojes;
+  if (!L.length) { el.innerHTML = `<div class="empty"><h3>El inventario</h3><p>Aquí verás la colección entera en lista, con recuentos y lo que falta por completar en cada ficha.</p></div>`; return; }
+  state.invSort ||= 'marca';
+  const count = fn => { const m = new Map(); L.forEach(w => { const k = fn(w); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
+  const marcas = count(w => w.marca), movs = count(w => MOV[w.movimiento]);
+  const decadas = count(w => anioNum(w) && Math.floor(anioNum(w) / 10) * 10).sort((a, b) => a[0] - b[0]).map(([d, n]) => [d >= 2000 ? `Década de ${d}` : `Años ${String(d).slice(-2)}`, n]);
+  const mec = L.filter(w => ['automatico', 'manual'].includes(w.movimiento)).length;
+  const yrs = L.map(anioNum).filter(Boolean), oldest = yrs.length ? Math.min(...yrs) : null;
+  const incomplete = L.filter(w => faltan(w).length);
+  const bars = arr => { const max = Math.max(1, ...arr.map(x => x[1])); return arr.map(([k, n]) => `<div class="row" style="cursor:default"><div class="t"><div>${esc(k)}</div><div class="bar"><i style="width:${n / max * 100}%"></i></div></div><small>${n}</small></div>`).join(''); };
+  const sorted = L.map((w, i) => [w, i]).sort(([a, ia], [b, ib]) => state.invSort === 'anio' ? (anioNum(a) ?? 9999) - (anioNum(b) ?? 9999) : state.invSort === 'nuevo' ? (String(b.creado || '').localeCompare(String(a.creado || '')) || ib - ia) : nombre(a).localeCompare(nombre(b), 'es'));
+  el.innerHTML = `<div class="pad">
+    <div class="kicker">Inventario</div><h3>La colección</h3>
+    <div class="stats">
+      <div class="stat"><b>${L.length}</b><span>${L.length === 1 ? 'reloj' : 'relojes'}</span></div>
+      <div class="stat"><b>${marcas.length}</b><span>${marcas.length === 1 ? 'marca' : 'marcas'}</span></div>
+      <div class="stat"><b>${oldest ?? '—'}</b><span>el más antiguo</span></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="iPdf">Guardar en PDF</button><button class="btn small ghost" id="iCsv">Descargar para Excel</button></div>
+    <div class="q" style="margin-top:26px">Todos los relojes</div>
+    <div class="opts" id="iSort">${Object.entries(INV_SORT).map(([k, n]) => `<button class="chip ${state.invSort === k ? 'on' : ''}" data-s="${k}">${n}</button>`).join('')}</div>
+    <div class="bars" id="iList" style="margin-top:6px"></div>
+    ${incomplete.length ? `<div class="q" style="margin-top:26px">Fichas por completar · ${incomplete.length}</div><div class="bars" id="iTodo"></div>` : `<div class="q" style="margin-top:26px">Fichas</div><p class="lead">Todas las fichas están completas.</p>`}
+    <div class="q" style="margin-top:26px">Por marca</div><div class="bars">${bars(marcas)}</div>
+    ${decadas.length ? `<div class="q" style="margin-top:22px">Por época</div><div class="bars">${bars(decadas)}</div>` : ''}
+    ${movs.length ? `<div class="q" style="margin-top:22px">Por movimiento</div><div class="bars">${bars(movs)}</div><p class="lead" style="margin-top:6px">${mec} de ${L.length} son mecánicos (automáticos o de cuerda).</p>` : ''}
+  </div>`;
+  const row = (w, i, txt, sub) => {
+    const d = document.createElement('div'); d.className = 'row';
+    d.innerHTML = `<div class="ph"><img alt=""></div><div class="t"><div>${esc(nombre(w))}</div><div style="font-size:12px;color:var(--ink3);margin-top:2px;white-space:normal">${esc(sub)}</div></div><small>${esc(txt)}</small>`;
+    d.onclick = () => openDetail(i);
+    const h = heroOf(w); if (h) imageUrl(h.web).then(u => { $('img', d).src = u; }).catch(() => {});
+    return d;
+  };
+  sorted.forEach(([w, i]) => $('#iList').appendChild(row(w, i, w.anio || '', [w.referencia && 'Ref. ' + w.referencia, w.serie && 'Nº ' + w.serie, label('metal', w.metal), w.diametro && w.diametro + ' mm'].filter(Boolean).join(' · '))));
+  incomplete.forEach(w => { const i = L.indexOf(w), f = faltan(w); $('#iTodo').appendChild(row(w, i, String(f.length), 'Falta: ' + f.join(', '))); });
+  $$('#iSort .chip').forEach(b => b.onclick = () => { state.invSort = b.dataset.s; renderInv(); });
+  $('#iPdf').onclick = () => $('#btnPrint').click();
+  $('#iCsv').onclick = exportCsv;
+}
+function exportCsv() {
+  const cols = [['Marca', 'marca'], ['Modelo', 'modelo'], ['Año', 'anio'], ['Referencia', 'referencia'], ['Nº de serie', 'serie'], ['Movimiento', w => MOV[w.movimiento]], ['Calibre', 'calibre'], ['Caja', w => label('metal', w.metal)], ['Diámetro (mm)', 'diametro'], ['Esfera', w => label('esfera', w.esfera)], ['Correa', w => [label('correa', w.correa), w.correa !== 'armis' && label('correaColor', w.correaColor)].filter(Boolean).join(' ')], ['Cristal', 'cristal'], ['Hermeticidad', 'agua'], ['Complicaciones', 'complicaciones'], ['Caja y papeles', 'papeles'], ['Cómo llegó', 'procedencia'], ['Desde', 'desde'], ['Última revisión', 'revision'], ['Dónde se guarda', 'lugar'], ['Historia', 'historia']];
+  const cell = v => { const s = String(v ?? ''); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [cols.map(c => c[0]).join(';'), ...state.col.relojes.map(w => cols.map(([, k]) => cell(typeof k === 'function' ? k(w) : w[k])).join(';'))];
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `inventario-relojes-${today()}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* =================== Ficha =================== */
+function openSheet(id) { const s = $('#' + id); s.classList.add('open'); s.scrollTop = 0; }
+function closeSheet(el) { el.classList.remove('open'); if (el.id === 'detail') viewer.stop(); }
+$$('[data-close]').forEach(b => b.onclick = () => closeSheet(b.closest('.sheet')));
+
+function openDetail(i) {
+  const L = state.col.relojes, w = L[i]; if (!w) return;
+  state.detailIdx = i;
+  const t = today();
+  const m = matchesFor(w);
+  const specs = [
+    ['Marca', w.marca], ['Modelo', w.modelo], ['Referencia', w.referencia], ['Año', w.anio],
+    ['Movimiento', MOV[w.movimiento]], ['Calibre', w.calibre], ['Caja', label('metal', w.metal)], ['Diámetro', w.diametro && w.diametro + ' mm'],
+    ['Esfera', label('esfera', w.esfera)], ['Cristal', w.cristal], ['Hermeticidad', w.agua], ['Complicaciones', w.complicaciones],
+    ['Correa', w.correa && (label('correa', w.correa) + (w.correa !== 'armis' && w.correaColor ? ' ' + label('correaColor', w.correaColor).toLowerCase() : ''))],
+    ['Nº de serie', w.serie], ['Caja y papeles', w.papeles], ['Cómo llegó', w.procedencia], ['Desde', w.desde], ['Dónde se guarda', w.lugar],
+  ].filter(r => r[1]);
+  let rev = '';
+  if (w.revision) {
+    const yrs = daysBetween(w.revision + '-01', t) / 365;
+    const d = new Date(w.revision + '-15').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+    rev = `Última revisión: ${d}.` + ((w.movimiento === 'automatico' || w.movimiento === 'manual') && yrs > 5 ? ` <b style="color:var(--gold2);font-weight:500">Han pasado ${Math.floor(yrs)} años: a un mecánico le vendría bien una revisión.</b>` : '');
+  }
+  const pills = (arr) => arr.map(([k, n, c]) => `<span class="${c ? '' : 't'}">${c ? `<i style="background:${c}"></i>` : ''}${esc(n)}</span>`).join('');
+  $('#ficha').innerHTML = `
+    <div class="kicker">${esc(w.marca || '')}</div>
+    <h1>${esc(w.modelo || w.marca || 'Reloj')}</h1>
+    <div class="sub">${esc([w.anio, edad(w) && edad(w) + ' años', MOV[w.movimiento]].filter(Boolean).join(' · '))}</div>
+    <div class="story">${esc(story(w))}</div>
+    <div class="acts">
+      ${state.canEdit ? `<button class="btn ghost" id="dEdit">${SVG.edit} Editar</button>` : ''}
+    </div>
+    ${w.historia ? `<h4>Su historia</h4><div class="prose">${paras(w.historia)}</div>` : ''}
+    ${(() => { const b = brandOf(w.marca), mo = modelOf(w); if (!b && !mo) return ''; return `<h4>Sobre ${esc(b ? b.nombre : mo.marca)}</h4>
+      ${mo ? `<div class="sabias" style="margin-bottom:14px"><div class="kicker">Modelo legendario · ${mo.anio}</div><p>${esc(mo.resumen)}</p><button class="btn small ghost" data-modelo="${mo.id}">Su historia</button></div>` : ''}
+      ${b ? `<div class="prose"><p>${esc(b.resumen)}</p></div><p class="lead" style="font-size:13px">${esc(b.pais)} · desde ${b.fundada} · ${esc(b.fundador)}</p><button class="btn small ghost" data-marca="${b.id}">Todo sobre ${esc(b.nombre)}</button>` : ''}`; })()}
+    ${(m.ropa.length || m.ocas.length || m.calzado) ? `<h4>Con qué combina</h4><div class="match">
+      ${m.ocas.length ? `<div class="m"><b>Ocasiones</b><div class="opts">${pills(m.ocas)}</div></div>` : ''}
+      ${m.ropa.length ? `<div class="m"><b>Colores de ropa</b><div class="opts">${pills(m.ropa)}</div></div>` : ''}
+      ${m.calzado ? `<div class="m"><b>Zapatos y cinturón</b><div style="font-size:14.5px">${esc(m.calzado)}</div></div>` : ''}
+    </div>` : ''}
+    ${w.ampliada ? `<h4>Sobre el reloj y la marca</h4><div class="prose">${paras(w.ampliada)}</div>` : ''}
+    ${specs.length ? `<h4>Ficha técnica</h4><dl class="specs">${specs.map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>` : ''}
+    ${rev ? `<h4>Mantenimiento</h4><div class="timeline"><div>${rev}</div></div>` : ''}
+    ${w.fuentes?.length ? `<h4>Fuentes</h4><div class="sources">${w.fuentes.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.titulo || f.url)}</a>`).join('<br>')}</div>` : ''}
+    <div class="pager">
+      <button ${i <= 0 ? 'style="visibility:hidden"' : ''} id="dPrev">← ${esc(L[i - 1] ? nombre(L[i - 1]) : '')}</button>
+      <button ${i >= L.length - 1 ? 'style="visibility:hidden"' : ''} id="dNext">${esc(L[i + 1] ? nombre(L[i + 1]) : '')} →</button>
+    </div>`;
+  $('#dEdit') && ($('#dEdit').onclick = () => openEditor(w));
+  $$('#ficha [data-marca]').forEach(b => b.onclick = () => openBrand(b.dataset.marca));
+  $$('#ficha [data-modelo]').forEach(b => b.onclick = () => openModel(b.dataset.modelo));
+  $('#dPrev').onclick = () => openDetail(i - 1);
+  $('#dNext').onclick = () => openDetail(i + 1);
+  const wasOpen = $('#detail').classList.contains('open');
+  openSheet('detail');
+  if (!wasOpen || viewer.watchId !== w.id) viewer.load(w);
+}
+
+/* =================== Visor: 360°, zoom y fotos =================== */
+const viewer = {
+  cv: $('#stageCv'), items: [], cur: 0, frame: 0, z: 1, px: 0, py: 0, imgs: [], hi: null, watchId: null, raf: 0, vel: 0,
+  load(w) {
+    this.watchId = w.id;
+    const giro = giroOf(w), others = (w.fotos || []).filter(f => f.tipo !== 'giro');
+    const order = { esfera: 0, trasera: 2, muneca: 3, detalle: 4, caja: 5 };
+    others.sort((a, b) => (order[a.tipo] ?? 9) - (order[b.tipo] ?? 9));
+    this.items = [];
+    if (giro.length >= 4) this.items.push({ spin: true, fotos: giro });
+    others.forEach(f => this.items.push({ spin: false, fotos: [f] }));
+    const th = $('#thumbs'); th.innerHTML = '';
+    this.items.forEach((it, k) => {
+      const b = document.createElement('button');
+      b.innerHTML = `<img alt="">${it.spin ? '<span class="t360">360°</span>' : ''}`;
+      b.onclick = () => this.show(k);
+      th.appendChild(b);
+      imageUrl(it.fotos[0].web).then(u => { $('img', b).src = u; }).catch(() => {});
+    });
+    th.classList.toggle('hidden', this.items.length < 2);
+    this.show(0, true);
+  },
+  show(k, intro) {
+    this.cur = k; this.frame = 0; this.z = 1; this.px = this.py = 0; this.hi = null; this.vel = 0;
+    $$('#thumbs button').forEach((b, j) => b.classList.toggle('on', j === k));
+    const it = this.items[k];
+    this.imgs = it ? it.fotos.map(() => null) : [];
+    this.updateUi();
+    if (!it) { this.draw(); return; }
+    const myWatch = this.watchId, myItem = k;
+    // carga primero el fotograma 0, luego el resto
+    const order = it.fotos.map((_, j) => j);
+    order.forEach(j => loadImg(it.fotos[j].web).then(im => {
+      if (this.watchId !== myWatch || this.cur !== myItem) return;
+      this.imgs[j] = im; this.draw();
+      if (it.spin && intro !== false && this.imgs.every(Boolean) && !this._introDone) { this._introDone = true; this.intro(); }
+    }).catch(() => {}));
+    this._introDone = !it.spin;
+    this.draw();
+  },
+  intro() {
+    const it = this.items[this.cur]; if (!it?.spin) return;
+    const n = it.fotos.length, t0 = performance.now(), dur = 2200;
+    const step = now => {
+      if (this.dragging || this.z > 1.01) return;
+      const p = Math.min(1, (now - t0) / dur);
+      this.frame = (Math.sin(p * Math.PI * 2) * n * 0.18 + n) % n;
+      this.draw();
+      if (p < 1) requestAnimationFrame(step); else { this.frame = 0; this.draw(); }
+    };
+    requestAnimationFrame(step);
+  },
+  stop() { cancelAnimationFrame(this.raf); this.vel = 0; this.watchId = null; },
+  updateUi() {
+    const it = this.items[this.cur];
+    const h = $('#stageHint');
+    h.innerHTML = !it ? 'Sin fotos todavía' : it.spin ? `${SVG.spin} Arrastra para girarlo` : 'Doble toque: lupa';
+    h.style.opacity = this.z > 1.02 ? 0 : 1;
+    $('#zOut').classList.toggle('hidden', this.z <= 1.02);
+    const ln = $('#loupeNote'); ln.textContent = `Lupa ×${this.z.toFixed(1).replace('.0', '')}`; ln.style.opacity = this.z > 1.02 ? 1 : 0;
+  },
+  frameImg() {
+    const n = this.imgs.length; if (!n) return null;
+    const f = ((Math.round(this.frame) % n) + n) % n;
+    if (this.imgs[f]) return this.imgs[f];
+    for (let d = 1; d < n; d++) { const a = this.imgs[(f + d) % n] || this.imgs[(f - d + n) % n]; if (a) return a; }
+    return null;
+  },
+  frameIdx() { const n = this.imgs.length; return ((Math.round(this.frame) % n) + n) % n; },
+  wantHi() {
+    clearTimeout(this._hiT);
+    this._hiT = setTimeout(() => {
+      const it = this.items[this.cur]; if (!it || this.z < 1.3) return;
+      const f = it.fotos[this.frameIdx()], id = f.full || f.web, key = this.cur + ':' + this.frameIdx();
+      if (this.hi?.key === key) return;
+      loadImg(id).then(im => { if (this.cur + ':' + this.frameIdx() === key) { this.hi = { key, im }; this.draw(); } }).catch(() => {});
+    }, 120);
+  },
+  draw() {
+    const cv = this.cv, r = cv.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1);
+    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (!W || !H) return;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, W, H);
+    let im = this.frameImg();
+    if (this.hi && this.z >= 1.3 && this.hi.key === this.cur + ':' + this.frameIdx()) im = this.hi.im;
+    if (!im) return;
+    const base = Math.min(W, H) * 0.96, s = base * this.z;
+    const ar = im.naturalWidth / im.naturalHeight;
+    const dw = ar >= 1 ? s : s * ar, dh = ar >= 1 ? s / ar : s;
+    const cx = W / 2 + this.px * dpr, cy = H / 2 + this.py * dpr;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(im, cx - dw / 2, cy - dh / 2, dw, dh);
+    // funde los bordes de la foto con la vitrina
+    const fade = Math.max(0, 1 - (this.z - 1) * 2.5);
+    if (fade > 0) {
+      const rad = Math.min(dw, dh) / 2;
+      const gr = g.createRadialGradient(cx, cy, rad * 0.78, cx, cy, rad * 1.02);
+      gr.addColorStop(0, 'rgba(15,13,11,0)'); gr.addColorStop(1, `rgba(15,13,11,${fade})`);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      g.fillStyle = `rgba(15,13,11,${fade})`;
+      g.beginPath(); g.rect(0, 0, W, H); g.arc(cx, cy, rad * 1.02, 0, Math.PI * 2, true); g.fill();
+    }
+  },
+  zoomAt(z2, mx, my) {
+    const r = this.cv.getBoundingClientRect();
+    z2 = Math.max(1, Math.min(8, z2));
+    const ox = mx - r.width / 2, oy = my - r.height / 2, k = z2 / this.z;
+    this.px = (this.px - ox) * k + ox; this.py = (this.py - oy) * k + oy;
+    this.z = z2;
+    if (z2 <= 1.001) { this.px = this.py = 0; }
+    this.clamp(); this.updateUi(); this.draw(); this.wantHi();
+  },
+  clamp() {
+    const r = this.cv.getBoundingClientRect(), s = Math.min(r.width, r.height) * 0.96 * this.z;
+    const mx = Math.max(0, (s - r.width) / 2 + 30), my = Math.max(0, (s - r.height) / 2 + 30);
+    this.px = Math.max(-mx, Math.min(mx, this.px)); this.py = Math.max(-my, Math.min(my, this.py));
+  },
+  animateZoom(z2, mx, my) {
+    const z1 = this.z, t0 = performance.now();
+    const step = now => { const p = Math.min(1, (now - t0) / 280), e = 1 - Math.pow(1 - p, 3); this.zoomAt(z1 + (z2 - z1) * e, mx, my); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  },
+};
+(() => {
+  const el = $('#stage'), pts = new Map();
+  let last = null, pinch = null, tapT = 0, tapX = 0, tapY = 0, moved = 0, hist = [];
+  const pos = e => { const r = viewer.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  el.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    el.setPointerCapture(e.pointerId); pts.set(e.pointerId, pos(e));
+    cancelAnimationFrame(viewer.raf); viewer.vel = 0; viewer.dragging = true; moved = 0; hist = [];
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: viewer.z }; }
+    last = pos(e);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    const p = pos(e); pts.set(e.pointerId, p);
+    if (pts.size === 2 && pinch) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      viewer.zoomAt(pinch.z * d / pinch.d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); moved = 99; return;
+    }
+    const dx = p[0] - last[0], dy = p[1] - last[1]; last = p; moved += Math.abs(dx) + Math.abs(dy);
+    const it = viewer.items[viewer.cur];
+    if (viewer.z > 1.02) { viewer.px += dx; viewer.py += dy; viewer.clamp(); viewer.draw(); viewer.wantHi(); }
+    else if (it?.spin) {
+      const n = it.fotos.length, r = viewer.cv.getBoundingClientRect();
+      const df = -dx * n / (r.width * 1.1);
+      viewer.frame += df; hist.push([performance.now(), df]); viewer.draw();
+    }
+  });
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (pts.size) { last = [...pts.values()][0]; return; }
+    viewer.dragging = false;
+    const now = performance.now(), p = pos(e);
+    if (moved < 8) {
+      if (now - tapT < 320 && Math.hypot(p[0] - tapX, p[1] - tapY) < 30) { viewer.animateZoom(viewer.z > 1.02 ? 1 : 3, p[0], p[1]); tapT = 0; }
+      else { tapT = now; tapX = p[0]; tapY = p[1]; }
+      return;
+    }
+    // inercia al soltar el giro
+    const recent = hist.filter(h => now - h[0] < 90);
+    if (recent.length && viewer.z <= 1.02) {
+      viewer.vel = recent.reduce((s, h) => s + h[1], 0) / Math.max(1, recent.length);
+      const spinOn = () => { viewer.vel *= 0.92; if (Math.abs(viewer.vel) < 0.02) return; viewer.frame += viewer.vel; viewer.draw(); viewer.raf = requestAnimationFrame(spinOn); };
+      viewer.raf = requestAnimationFrame(spinOn);
+    }
+    viewer.wantHi();
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', e => { e.preventDefault(); const p = pos(e); viewer.zoomAt(viewer.z * Math.exp(-e.deltaY * 0.0022), p[0], p[1]); }, { passive: false });
+  $('#zIn').onclick = () => { const r = viewer.cv.getBoundingClientRect(); viewer.animateZoom(Math.min(8, viewer.z * 2), r.width / 2, r.height / 2); };
+  $('#zOut').onclick = () => { const r = viewer.cv.getBoundingClientRect(); viewer.animateZoom(1, r.width / 2, r.height / 2); };
+  addEventListener('resize', () => viewer.draw());
+})();
+
+/* =================== Formulario =================== */
+const TIPOS = [['esfera', 'Esfera'], ['trasera', 'Trasera'], ['muneca', 'En la muñeca'], ['detalle', 'Detalle'], ['caja', 'Caja y papeles']];
+function renderTags() {
+  const d = state.draft;
+  $$('[data-tags]').forEach(box => {
+    const k = box.dataset.tags, multi = !!box.dataset.multi;
+    box.innerHTML = TAGS[k].map(([v, n, c]) => {
+      const on = multi ? d.tags[k].includes(v) : d.tags[k] === v;
+      const au = on && d.auto && (multi ? (d.auto[k] || []).includes(v) : d.auto[k] === v);
+      return `<button type="button" class="${on ? 'on' : ''}${au ? ' auto' : ''}" data-v="${v}">${c ? `<i style="background:${c}"></i>` : ''}${esc(n)}</button>`;
+    }).join('');
+    $$('button', box).forEach(b => b.onclick = () => {
+      const v = b.dataset.v;
+      if (d.auto) { if (multi) { d.auto[k] = (d.auto[k] || []).filter(x => x !== v); } else { delete d.auto[k]; delete d.autoWhy?.[k]; } }
+      if (multi) d.tags[k] = d.tags[k].includes(v) ? d.tags[k].filter(x => x !== v) : [...d.tags[k], v];
+      else d.tags[k] = d.tags[k] === v ? null : v;
+      renderTags(); renderAutoNote?.();
+    });
+  });
+  $('#eCorreaColor').classList.toggle('hidden', !d.tags.correa || d.tags.correa === 'armis');
+}
+const FIELDS = ['marca', 'modelo', 'anio', 'historia', 'referencia', 'serie', 'movimiento', 'calibre', 'diametro', 'cristal', 'agua', 'complicaciones', 'procedencia', 'desde', 'revision', 'papeles', 'lugar', 'ampliada'];
+function openEditor(w, thenScan) {
+  if (!state.canEdit) return;
+  state.found = [];
+  state.draft = {
+    w: w || null,
+    fotos: (w?.fotos || []).map(f => ({ ...f })),
+    removed: [], auto: {}, autoWhy: {},
+    tags: { estilo: [...(w?.estilo || [])], esfera: w?.esfera || null, metal: w?.metal || null, correa: w?.correa || null, correaColor: w?.correaColor || null },
+  };
+  const f = $('#eForm'); f.reset();
+  for (const k of FIELDS) f.elements[k].value = w?.[k] || '';
+  $('#eKick').textContent = w ? 'Editar' : 'Nuevo reloj';
+  $('#eTitle').textContent = w ? nombre(w) : 'Las fotos';
+  $('#eDelete').classList.toggle('hidden', !w);
+  $('#eResults').innerHTML = '';
+  $('#eMore').open = false;
+  renderTags(); renderPhotos(); renderAutoNote();
+  closeSheet($('#detail'));
+  openSheet('editor');
+  if (thenScan) setTimeout(() => openScanner(), 350);
+}
+function renderPhotos() {
+  const d = state.draft, box = $('#ePhotos');
+  const giro = d.fotos.filter(f => f.tipo === 'giro'), rest = d.fotos.filter(f => f.tipo !== 'giro');
+  $('#eScanT').textContent = d.fotos.length ? 'Volver a escanear' : 'Escanear con la cámara';
+  $('#eScanS').textContent = d.fotos.length ? 'Repite la esfera, la vuelta de 360° o la trasera.' : 'Esfera, vuelta de 360° y trasera. Tú solo vas girando el reloj; la app te guía.';
+  box.innerHTML = '';
+  const tile = (src, txt, onDel, onTap, onLabel) => {
+    const t = document.createElement('div'); t.className = 'p';
+    t.innerHTML = `<img alt=""><span>${esc(txt)}</span><button type="button" title="Quitar">×</button>`;
+    imageUrl(src).then(u => { $('img', t).src = u; }).catch(() => {});
+    $('button', t).onclick = e => { e.stopPropagation(); onDel(); };
+    if (onLabel) $('span', t).onclick = e => { e.stopPropagation(); onLabel(); };
+    t.onclick = onTap || null;
+    box.appendChild(t);
+  };
+  if (giro.length) tile(giro[0].nWeb || giro[0].web, `360° · ${giro.length} fotos`, () => { if (confirm('¿Quitar la vuelta de 360°?')) { removeFotos(giro); renderPhotos(); } }, () => openScanner('giro'));
+  rest.forEach(f => tile(f.nWeb || f.web, (TIPOS.find(t => t[0] === f.tipo)?.[1] || 'Foto') + ' ▾', () => { removeFotos([f]); renderPhotos(); }, () => reAdjust(f), () => {
+    const k = TIPOS.findIndex(t => t[0] === f.tipo); f.tipo = TIPOS[(k + 1) % TIPOS.length][0]; renderPhotos();
+  }));
+  const add = document.createElement('button'); add.type = 'button'; add.className = 'p add';
+  add.innerHTML = 'Añadir fotos de la galería';
+  add.onclick = () => $('#fileMany').click();
+  box.appendChild(add);
+  autoFromPhoto();
+}
+function removeFotos(list) {
+  const d = state.draft;
+  for (const f of list) { if (f.web && typeof f.web === 'string') d.removed.push(f.web); if (f.full && typeof f.full === 'string') d.removed.push(f.full); }
+  d.fotos = d.fotos.filter(f => !list.includes(f));
+}
+function setFoto(tipo, blobs, src) {
+  const d = state.draft;
+  if (tipo === 'esfera' || tipo === 'trasera') removeFotos(d.fotos.filter(f => f.tipo === tipo));
+  d.fotos.push({ tipo, nWeb: blobs.web, nFull: blobs.full, w: blobs.w, h: blobs.h, src });
+}
+async function versions(canvas, webSide = 1080) {
+  const full = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
+  const k = Math.min(1, webSide / canvas.width);
+  const sm = document.createElement('canvas'); sm.width = Math.round(canvas.width * k); sm.height = Math.round(canvas.height * k);
+  const g = sm.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(canvas, 0, 0, sm.width, sm.height);
+  const web = await new Promise(r => sm.toBlob(r, 'image/jpeg', 0.86));
+  return { full, web, w: canvas.width, h: canvas.height };
+}
+async function reAdjust(f) {
+  try {
+    busy('Abriendo la foto…');
+    const src = f.src || f.nFull || await (await fetch(await imageUrl(f.full || f.web))).blob();
+    const bmp = await createImageBitmap(src);
+    busy();
+    const cv = await openAdjust(bmp); if (!cv) return;
+    const v = await versions(cv);
+    removeFotos([f]);
+    state.draft.fotos.push({ tipo: f.tipo, nWeb: v.web, nFull: v.full, w: v.w, h: v.h, src });
+    renderPhotos();
+  } catch (e) { busy(); toast('No pude abrir la foto: ' + e.message, 4000); }
+}
+$('#fileMany').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  const d = state.draft;
+  let asGiro = files.length >= 6 && confirm(`Has elegido ${files.length} fotos.\n\n¿Son una vuelta de 360° (fotos seguidas girando el reloj)?\n\nAceptar: vuelta de 360°\nCancelar: fotos sueltas`);
+  if (asGiro) removeFotos(d.fotos.filter(f => f.tipo === 'giro'));
+  for (let k = 0; k < files.length; k++) {
+    let bmp;
+    try { busy(`Preparando foto ${k + 1} de ${files.length}…`); bmp = await createImageBitmap(files[k]); }
+    catch { busy(); toast('No pude leer una de las fotos. Prueba con JPG o PNG.', 4000); continue; }
+    busy();
+    let cv;
+    const needHero = !asGiro && !d.fotos.some(f => f.tipo === 'esfera');
+    if (needHero || (!asGiro && files.length <= 3)) { cv = await openAdjust(bmp); if (!cv) continue; }
+    else cv = squareCrop(bmp);
+    const v = await versions(cv, asGiro ? 900 : 1080);
+    const tipo = asGiro ? 'giro' : needHero ? 'esfera' : 'detalle';
+    d.fotos.push({ tipo, nWeb: v.web, nFull: v.full, w: v.w, h: v.h, src: asGiro ? null : files[k] });
+  }
+  busy(); renderPhotos();
+};
+function squareCrop(bmp, max = 2400) {
+  const s = Math.min(bmp.width, bmp.height), n = Math.min(max, s);
+  const cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, n, n);
+  return cv;
+}
+$('#eScan').onclick = () => openScanner();
+
+/* =================== Encuadrar una foto (en el propio dispositivo) =================== */
+const adj = {};
+function openAdjust(bmp) {
+  Object.assign(adj, { bmp, cx: bmp.width / 2, cy: bmp.height / 2, F: Math.min(bmp.width, bmp.height) * 0.92, rot90: 0 });
+  $('#aRot').value = 0; $('#aLuz').value = 0; $('#aCon').value = 0;
+  $('#adjust').classList.remove('hidden');
+  requestAnimationFrame(drawAdjust);
+  return new Promise(res => { adj.done = res; });
+}
+function adjTheta() { return (+$('#aRot').value) * Math.PI / 180 + adj.rot90 * Math.PI / 2; }
+function drawAdjust() {
+  const cv = $('#aCv'), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr); if (!W) return;
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), S = Math.min(W, H) * 0.86, th = adjTheta();
+  adj.S = S / dpr;
+  g.save(); g.translate(W / 2, H / 2); g.scale(S / adj.F, S / adj.F); g.rotate(-th); g.translate(-adj.cx, -adj.cy);
+  g.drawImage(adj.bmp, 0, 0); g.restore();
+  cv.style.filter = `brightness(${1 + $('#aLuz').value / 100}) contrast(${1 + $('#aCon').value / 100})`;
+  g.fillStyle = 'rgba(0,0,0,.62)';
+  g.beginPath(); g.rect(0, 0, W, H); g.arc(W / 2, H / 2, S / 2, 0, Math.PI * 2, true); g.fill();
+  g.strokeStyle = 'rgba(229,207,154,.9)'; g.lineWidth = 1.5 * dpr;
+  g.beginPath(); g.arc(W / 2, H / 2, S / 2, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(W / 2 - S / 2, H / 2); g.lineTo(W / 2 + S / 2, H / 2); g.moveTo(W / 2, H / 2 - S / 2); g.lineTo(W / 2, H / 2 + S / 2); g.stroke();
+}
+function adjustOutput() {
+  const N = Math.round(Math.max(900, Math.min(2400, adj.F)));
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d'); g.fillStyle = '#14110d'; g.fillRect(0, 0, N, N);
+  g.imageSmoothingQuality = 'high';
+  g.translate(N / 2, N / 2); g.scale(N / adj.F, N / adj.F); g.rotate(-adjTheta()); g.translate(-adj.cx, -adj.cy);
+  g.drawImage(adj.bmp, 0, 0);
+  const b = 1 + $('#aLuz').value / 100, c = 1 + $('#aCon').value / 100;
+  if (b !== 1 || c !== 1) {
+    const g2 = cv.getContext('2d'); g2.setTransform(1, 0, 0, 1, 0, 0);
+    const id = g2.getImageData(0, 0, N, N), p = id.data;
+    const lut = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) lut[v] = (v * b - 128) * c + 128;
+    for (let k = 0; k < p.length; k += 4) { p[k] = lut[p[k]]; p[k + 1] = lut[p[k + 1]]; p[k + 2] = lut[p[k + 2]]; }
+    g2.putImageData(id, 0, 0);
+  }
+  return cv;
+}
+(() => {
+  const el = $('#aStage'), pts = new Map(); let last, pinch;
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), F: adj.F }; } });
+  el.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; adj.F = Math.max(80, Math.min(Math.max(adj.bmp.width, adj.bmp.height) * 1.6, pinch.F * pinch.d / Math.hypot(a[0] - b[0], a[1] - b[1]))); drawAdjust(); return; }
+    const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
+    const th = adjTheta(), k = adj.F / adj.S;
+    adj.cx -= (dx * Math.cos(th) - dy * Math.sin(th)) * k; adj.cy -= (dx * Math.sin(th) + dy * Math.cos(th)) * k;
+    drawAdjust();
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size) last = [...pts.values()][0]; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', e => { e.preventDefault(); adj.F = Math.max(80, Math.min(Math.max(adj.bmp.width, adj.bmp.height) * 1.6, adj.F * Math.exp(e.deltaY * 0.0018))); drawAdjust(); }, { passive: false });
+  ['aRot', 'aLuz', 'aCon'].forEach(id => $('#' + id).oninput = drawAdjust);
+  $('#aRot90').onclick = () => { adj.rot90 = (adj.rot90 + 1) % 4; drawAdjust(); };
+  const close = v => { $('#adjust').classList.add('hidden'); const d = adj.done; adj.done = null; d?.(v); };
+  $('#aCancel').onclick = () => close(null);
+  $('#aOk').onclick = () => { busy('Preparando la foto…'); setTimeout(() => { const cv = adjustOutput(); busy(); close(cv); }, 30); };
+  addEventListener('resize', () => { if (!$('#adjust').classList.contains('hidden')) drawAdjust(); });
+})();
+
+/* =================== Escáner con la cámara =================== */
+const STEPS = {
+  esfera: { t: 'La esfera', h: 'Reloj boca arriba sobre una tela oscura, dentro del círculo. Mejor con luz de ventana y sin flash.' },
+  giro: { t: 'Vuelta de 360°', h: 'Pon el reloj de pie y pulsa el botón: haré una foto cada segundo. Gíralo un poquito después de cada destello hasta dar la vuelta entera.' },
+  trasera: { t: 'La trasera', h: 'Dale la vuelta y fotografía el fondo de la caja: suele llevar grabados la referencia y el número de serie.' },
+};
+const scan = { order: [], i: 0, stream: null, giro: [], auto: null, busy: false };
+async function openScanner(only) {
+  scan.order = only ? [only] : ['esfera', 'giro', 'trasera'];
+  scan.i = 0; scan.giro = [];
+  $('#scan').classList.remove('hidden');
+  $('#sSteps').innerHTML = scan.order.length > 1 ? scan.order.map(() => '<i></i>').join('') : '';
+  setScanStep();
+  try {
+    scan.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+    const v = $('#sVideo'); v.srcObject = scan.stream; await v.play();
+    const track = scan.stream.getVideoTracks()[0];
+    try { await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch {}
+    v.onloadedmetadata = drawScanMask; drawScanMask();
+  } catch (e) {
+    console.warn(e);
+    stopCamera();
+    $('#scan .head span').innerHTML = 'No puedo usar la cámara aquí (hay que darle permiso a la página). Puedes salir y usar «Añadir fotos de la galería» con fotos hechas con la cámara normal.';
+  }
+}
+function stopCamera() {
+  clearInterval(scan.auto); scan.auto = null;
+  scan.stream?.getTracks().forEach(t => t.stop()); scan.stream = null;
+  const v = $('#sVideo'); if (v) v.srcObject = null;
+}
+function setScanStep() {
+  const k = scan.order[scan.i], s = STEPS[k];
+  $('#sTitle').textContent = s.t; $('#sHelp').textContent = s.h;
+  $$('#sSteps i').forEach((el, j) => el.classList.toggle('on', j <= scan.i));
+  const last = scan.i === scan.order.length - 1;
+  $('#sNextT').textContent = k === 'giro' ? (scan.giro.length ? 'Listo' : 'Saltar') : (last ? 'Terminar' : 'Saltar');
+  $('#sCount').classList.toggle('hidden', k !== 'giro');
+  $('#sGhost').classList.add('hidden');
+  updateGiroCount();
+}
+function updateGiroCount() {
+  const n = scan.giro.length;
+  $('#sCount').textContent = scan.auto ? `Grabando · ${n} fotos · pulsa para parar` : n ? `${n} fotos · ${n < 16 ? 'sigue girando' : 'ya puedes pulsar Listo'}` : 'Pulsa el botón para empezar';
+}
+function guide() {
+  const VW = innerWidth, VH = innerHeight;
+  const D = Math.min(VW * 0.86, VH * 0.52);
+  return { cx: VW / 2, cy: VH * 0.49, D };
+}
+function drawScanMask() {
+  const cv = $('#sMask'), dpr = Math.min(2, devicePixelRatio || 1), VW = innerWidth, VH = innerHeight;
+  cv.width = VW * dpr; cv.height = VH * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const { cx, cy, D } = guide(), R = D / 2;
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.rect(0, 0, VW, VH); g.arc(cx, cy, R, 0, Math.PI * 2, true); g.fill();
+  g.strokeStyle = 'rgba(229,207,154,.95)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(229,207,154,.7)';
+  for (let k = 0; k < 60; k++) {
+    const a = k / 60 * Math.PI * 2, l = k % 5 ? 5 : 12;
+    g.lineWidth = k % 15 ? 1 : 2.5;
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * (R + 4), cy + Math.sin(a) * (R + 4)); g.lineTo(cx + Math.cos(a) * (R + 4 + l), cy + Math.sin(a) * (R + 4 + l)); g.stroke();
+  }
+  const gh = $('#sGhost'); Object.assign(gh.style, { left: cx - R + 'px', top: cy - R + 'px', width: D + 'px', height: D + 'px' });
+}
+addEventListener('resize', () => { if (!$('#scan').classList.contains('hidden')) drawScanMask(); });
+function grabFrame() {
+  const v = $('#sVideo'), vw = v.videoWidth, vh = v.videoHeight; if (!vw) return null;
+  const VW = innerWidth, VH = innerHeight, s = Math.max(VW / vw, VH / vh);
+  const ox = (VW - vw * s) / 2, oy = (VH - vh * s) / 2;
+  const { cx, cy, D } = guide(), side = D * 1.06;
+  let sx = (cx - side / 2 - ox) / s, sy = (cy - side / 2 - oy) / s, ss = side / s;
+  sx = Math.max(0, Math.min(vw - ss, sx)); sy = Math.max(0, Math.min(vh - ss, sy));
+  const n = Math.round(Math.min(2400, ss));
+  const cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(v, sx, sy, ss, ss, 0, 0, n, n);
+  return cv;
+}
+async function shoot() {
+  if (scan.busy || !scan.stream) return;
+  const k = scan.order[scan.i];
+  const cv = grabFrame(); if (!cv) return;
+  scan.busy = true;
+  const fl = $('#sFlash'); fl.style.transition = 'none'; fl.style.opacity = .7; requestAnimationFrame(() => { fl.style.transition = 'opacity .35s'; fl.style.opacity = 0; });
+  navigator.vibrate?.(15);
+  try {
+    if (k === 'giro') {
+      const v = await versions(cv, 900);
+      scan.giro.push(v);
+      const gh = $('#sGhost'); gh.src = URL.createObjectURL(v.web); gh.classList.remove('hidden');
+      if (scan.giro.length >= 36) { stopAuto(); nextStep(); }
+      updateGiroCount();
+      $('#sNextT').textContent = 'Listo';
+    } else {
+      const v = await versions(cv);
+      setFoto(k, v, null);
+      nextStep();
+    }
+  } finally { scan.busy = false; }
+}
+function stopAuto() { clearInterval(scan.auto); scan.auto = null; $('#sShot i').style.borderRadius = ''; updateGiroCount(); }
+function nextStep() {
+  stopAuto();
+  if (scan.order[scan.i] === 'giro' && scan.giro.length) {
+    if (scan.giro.length < 4) toast('Para la vuelta de 360° hacen falta al menos 4 fotos');
+    else {
+      const d = state.draft; removeFotos(d.fotos.filter(f => f.tipo === 'giro'));
+      scan.giro.forEach(v => d.fotos.push({ tipo: 'giro', nWeb: v.web, nFull: v.full, w: v.w, h: v.h }));
+    }
+    scan.giro = [];
+  }
+  scan.i++;
+  if (scan.i >= scan.order.length) return closeScanner();
+  setScanStep();
+}
+function closeScanner() {
+  stopCamera();
+  $('#scan').classList.add('hidden');
+  renderPhotos();
+  if (state.draft?.fotos.length && !$('#eForm').elements.marca.value) setTimeout(() => $('#eForm').elements.marca.focus(), 300);
+}
+$('#sShot').onclick = () => {
+  if (scan.order[scan.i] === 'giro') {
+    if (scan.auto) return stopAuto();
+    shoot();
+    scan.auto = setInterval(shoot, 1100);
+    $('#sShot i').style.borderRadius = '14px';
+    updateGiroCount();
+  } else shoot();
+};
+$('#sNext').onclick = nextStep;
+$('#sCancel').onclick = () => { scan.giro = []; closeScanner(); };
+
+/* =================== Guardar =================== */
+async function pool(tasks, n, onStep) {
+  let i = 0, done = 0; const out = [];
+  await Promise.all(Array.from({ length: n }, async () => { while (i < tasks.length) { const k = i++; out[k] = await tasks[k](); onStep?.(++done, tasks.length); } }));
+  return out;
+}
+$('#eForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, d = state.draft, old = d.w;
+  const v = k => f.elements[k].value.trim();
+  if (!d.fotos.length && !confirm('Este reloj no tiene fotos todavía. ¿Guardarlo igualmente?')) return;
+  const entry = { ...(old || {}), id: old?.id || uid(), creado: old?.creado || new Date().toISOString() };
+  for (const k of FIELDS) entry[k] = v(k);
+  Object.assign(entry, { estilo: d.tags.estilo, esfera: d.tags.esfera, metal: d.tags.metal, correa: d.tags.correa, correaColor: d.tags.correa === 'armis' ? null : d.tags.correaColor });
+  entry.fuentes = mergeSources(old?.fuentes || [], state.found.filter(x => x.used).map(x => ({ titulo: x.fuente, url: x.url })));
+  entry.usos ||= [];
+  try {
+    const nuevas = d.fotos.filter(x => x.nFull);
+    if (nuevas.length) {
+      if (state.mode === 'demo') {
+        for (const x of nuevas) { x.web = 'demo-' + uid(); x.full = 'demo-' + uid(); const a = x.nWeb, b = x.nFull; DEMO_GEN[x.web] = async () => URL.createObjectURL(a); DEMO_GEN[x.full] = async () => URL.createObjectURL(b); }
+      } else {
+        busy('Preparando la carpeta del reloj…');
+        if (!entry.carpeta) entry.carpeta = (await driveCreate({ name: nombre(entry).replace(/[\\/:*?"<>|]/g, '').slice(0, 80) || 'Reloj', mimeType: 'application/vnd.google-apps.folder', parents: [state.folderId] })).id;
+        const base = nombre(entry).replace(/[\\/:*?"<>|]/g, '').slice(0, 60);
+        let g = 0;
+        const tasks = nuevas.flatMap(x => {
+          const lbl = x.tipo === 'giro' ? `360 ${String(++g).padStart(2, '0')}` : (TIPOS.find(t => t[0] === x.tipo)?.[1] || 'foto');
+          return [
+            async () => { x.full = (await driveCreate({ name: `${base} - ${lbl}.jpg`, parents: [entry.carpeta] }, x.nFull)).id; },
+            async () => { x.web = (await driveCreate({ name: `${base} - ${lbl} (ligera).jpg`, parents: [entry.carpeta] }, x.nWeb)).id; },
+          ];
+        });
+        await pool(tasks, 4, (k, n) => busy(`Guardando las fotos en tu Drive… ${Math.round(k / n * 100)} %`));
+      }
+    }
+    entry.fotos = d.fotos.map(x => ({ tipo: x.tipo, web: x.web, full: x.full, w: x.w, h: x.h }));
+    busy('Guardando la ficha…');
+    await saveCol(c => { const k = c.relojes.findIndex(x => x.id === entry.id); if (k >= 0) c.relojes[k] = { ...entry, usos: c.relojes[k].usos || entry.usos }; else c.relojes.push(entry); });
+    if (state.mode === 'drive') d.removed.forEach(id => driveTrash(id));
+    for (const x of d.fotos) { if (x.nWeb) { state.urls.set(x.web, URL.createObjectURL(x.nWeb)); } }
+    closeSheet($('#editor'));
+    renderAll();
+    openDetail(state.col.relojes.findIndex(x => x.id === entry.id));
+    toast(old ? 'Ficha guardada' : 'Reloj guardado en la vitrina');
+  } catch (err) { console.error(err); toast('No se pudo guardar: ' + err.message, 5000); }
+  finally { busy(); }
+};
+function mergeSources(a, b) { const seen = new Set(); return [...a, ...b].filter(s => s?.url && !seen.has(s.url) && seen.add(s.url)); }
+$('#eDelete').onclick = async () => {
+  const w = state.draft?.w; if (!w) return;
+  if (!confirm(`¿Quitar «${nombre(w)}» de la vitrina?\n\nSus fotos irán a la papelera de Drive, de donde se pueden recuperar durante 30 días.`)) return;
+  try {
+    busy('Quitando el reloj…');
+    await saveCol(c => { c.relojes = c.relojes.filter(x => x.id !== w.id); });
+    if (state.mode === 'drive') { if (w.carpeta) driveTrash(w.carpeta); else (w.fotos || []).forEach(f => { driveTrash(f.web); driveTrash(f.full); }); }
+    closeSheet($('#editor')); renderAll(); toast('Reloj quitado');
+  } catch (err) { toast('No se pudo quitar: ' + err.message, 5000); }
+  finally { busy(); }
+};
+
+/* =================== Investigar en internet =================== */
+async function wikiSearch(lang, q, limit = 3) {
+  const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=${limit}&format=json&origin=*`, { referrerPolicy: 'no-referrer', credentials: 'omit' });
+  if (!r.ok) return [];
+  return ((await r.json()).query?.search || []).map(s => s.title);
+}
+async function wikiSummary(lang, title) {
+  const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`, { referrerPolicy: 'no-referrer', credentials: 'omit' });
+  if (!r.ok) return null;
+  const j = await r.json();
+  if (j.type === 'disambiguation' || !j.extract) return null;
+  return { titulo: j.title, texto: j.extract, url: j.content_urls?.desktop?.page, img: j.thumbnail?.source, desc: j.description, lang };
+}
+$('#eSearch').onclick = async () => {
+  const f = $('#eForm'), marca = f.elements.marca.value.trim(), modelo = f.elements.modelo.value.trim(), cal = f.elements.calibre.value.trim();
+  if (!marca) return toast('Escribe al menos la marca');
+  const box = $('#eResults');
+  box.innerHTML = '<p style="margin-top:12px">Buscando en Wikipedia…</p>';
+  const qs = [];
+  if (modelo) qs.push(['es', `${marca} ${modelo}`, 2], ['en', `${marca} ${modelo} watch`, 2]);
+  qs.push(['es', `${marca} relojería`, 2], ['en', `${marca} watch company`, 1]);
+  if (cal) qs.push(['en', `${marca} calibre ${cal}`, 1]);
+  try {
+    const titles = [];
+    for (const [l, q, n] of qs) for (const t of await wikiSearch(l, q, n)) if (!titles.some(x => x[1] === t)) titles.push([l, t]);
+    const sums = (await Promise.all(titles.slice(0, 6).map(([l, t]) => wikiSummary(l, t).catch(() => null)))).filter(Boolean)
+      .filter(s => (s.titulo + ' ' + s.texto).toLowerCase().includes(marca.toLowerCase().split(' ')[0]));
+    state.found = sums.map(s => ({ ...s, fuente: `Wikipedia${s.lang === 'en' ? ' (inglés)' : ''}: ${s.titulo}` }));
+    if (!state.found.length) { box.innerHTML = `<p style="margin-top:12px">No he encontrado nada en Wikipedia. Pasa con marcas pequeñas o modelos antiguos: puedes escribir lo que sepas, o pedirle a Claude que investigue el reloj más a fondo y te prepare el texto.</p>`; return; }
+    box.innerHTML = state.found.map((s, i) => `<label class="result"><input type="checkbox" data-k="${i}">${s.img ? `<img src="${esc(s.img)}" alt="">` : ''}
+      <div><b>${esc(s.titulo)}</b>${s.desc ? `<em>${esc(s.desc)}</em><br>` : ''}${esc(s.texto)}<small>${esc(s.fuente)}${s.lang === 'en' ? ' · en inglés, puedes traducirlo al pegarlo' : ''}</small></div></label>`).join('')
+      + `<div style="margin-top:10px"><button type="button" class="btn small gold" id="eUse">Añadir lo marcado a la ficha</button></div>`;
+    $('#eUse').onclick = () => {
+      const pick = $$('#eResults input:checked').map(x => state.found[+x.dataset.k]);
+      if (!pick.length) return toast('Marca algún resultado');
+      const ta = f.elements.ampliada;
+      ta.value = [ta.value.trim(), ...pick.map(p => p.texto)].filter(Boolean).join('\n\n');
+      pick.forEach(p => p.used = true);
+      box.innerHTML = '<p style="margin-top:12px">Añadido abajo. Puedes retocarlo; las fuentes se guardan con la ficha.</p>';
+    };
+  } catch (err) { box.innerHTML = `<p style="margin-top:12px;color:#e38a7c">No se pudo buscar: ${esc(err.message)}</p>`; }
+};
+
+/* =================== Inventario para imprimir / PDF =================== */
+$('#btnPrint').onclick = async () => {
+  const L = state.col.relojes; if (!L.length) return toast('La vitrina está vacía');
+  busy('Preparando el inventario…');
+  const rows = await Promise.all(L.map(async w => {
+    const h = heroOf(w); const u = h ? await imageUrl(h.web).catch(() => '') : '';
+    const dl = [['Referencia', w.referencia], ['Nº de serie', w.serie], ['Año', w.anio], ['Movimiento', MOV[w.movimiento]], ['Calibre', w.calibre], ['Caja', [label('metal', w.metal), w.diametro && w.diametro + ' mm'].filter(Boolean).join(', ')], ['Esfera', label('esfera', w.esfera)], ['Caja y papeles', w.papeles], ['Procedencia', w.procedencia], ['Última revisión', w.revision]].filter(r => r[1]);
+    return `<div class="w">${u ? `<img src="${u}">` : ''}<div><h2 style="font-size:17px;margin-bottom:6px">${esc(nombre(w))}</h2><dl>${dl.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div></div>`;
+  }));
+  $('#print').innerHTML = `<h1>Inventario de relojes</h1><p style="font-size:12px;color:#555;margin-bottom:10px">${L.length} relojes · ${new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })} · Documento privado</p>${rows.join('')}`;
+  busy();
+  await sleep(300);
+  print();
+};
+
+/* =================== Demostración (relojes dibujados, nada real) =================== */
+function drawWatch(S, o, yaw = 0) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const g = cv.getContext('2d'), cx = S / 2, cy = S / 2, R = S * 0.27, PI = Math.PI;
+  const c = Math.cos(yaw), sn = Math.sin(yaw), ac = Math.max(Math.abs(c), 0.02);
+  let gr = g.createRadialGradient(cx, cy * 0.9, S * 0.05, cx, cy, S * 0.75);
+  gr.addColorStop(0, '#3b3126'); gr.addColorStop(1, '#100d0a'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(cx, cy + R * 1.9, R * 1.1, R * 0.16, 0, 0, 2 * PI); g.fill();
+  // correa
+  const sw = R * 1.0 * Math.max(ac, 0.28), [m1, m2] = o.metal;
+  const strap = (y0, y1) => {
+    if (o.strap === 'metal') {
+      gr = g.createLinearGradient(cx - sw / 2, 0, cx + sw / 2, 0); gr.addColorStop(0, m2); gr.addColorStop(.5, m1); gr.addColorStop(1, m2);
+      g.fillStyle = gr; g.fillRect(cx - sw / 2, y0, sw, y1 - y0);
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = S * 0.002;
+      for (let y = y0; y < y1; y += R * 0.16) { g.beginPath(); g.moveTo(cx - sw / 2, y); g.lineTo(cx + sw / 2, y); g.stroke(); }
+      g.beginPath(); g.moveTo(cx - sw / 6, y0); g.lineTo(cx - sw / 6, y1); g.moveTo(cx + sw / 6, y0); g.lineTo(cx + sw / 6, y1); g.stroke();
+    } else {
+      gr = g.createLinearGradient(cx - sw / 2, 0, cx + sw / 2, 0); gr.addColorStop(0, shade(o.strap, -30)); gr.addColorStop(.5, o.strap); gr.addColorStop(1, shade(o.strap, -40));
+      g.fillStyle = gr; g.beginPath(); g.roundRect(cx - sw / 2, y0, sw, y1 - y0, sw * 0.12); g.fill();
+      g.setLineDash([S * 0.006, S * 0.006]); g.strokeStyle = 'rgba(255,240,210,.35)'; g.lineWidth = S * 0.0018;
+      g.beginPath(); g.moveTo(cx - sw / 2 + sw * 0.08, y0); g.lineTo(cx - sw / 2 + sw * 0.08, y1); g.moveTo(cx + sw / 2 - sw * 0.08, y0); g.lineTo(cx + sw / 2 - sw * 0.08, y1); g.stroke(); g.setLineDash([]);
+    }
+  };
+  strap(cy - S * 0.5, cy - R * 0.7); strap(cy + R * 0.7, cy + S * 0.5);
+  const metalGrad = (x0, x1) => { const q = g.createLinearGradient(x0, cy - R, x1, cy + R); q.addColorStop(0, m1); q.addColorStop(.45, m2); q.addColorStop(.6, m1); q.addColorStop(1, shade(m2, -30)); return q; };
+  // corona
+  const crX = cx + R * 1.02 * c, crVis = c > -0.1;
+  const crown = () => { g.fillStyle = metalGrad(crX - R * .1, crX + R * .1); g.beginPath(); g.roundRect(crX - (R * 0.07) + (c > 0 ? 0 : -R * .04), cy - R * 0.11, R * 0.15 * Math.max(Math.abs(sn), 0.35), R * 0.22, R * 0.03); g.fill(); };
+  if (crVis && sn > 0) crown();
+  // canto de la caja
+  const T = R * 0.32 * sn;
+  g.fillStyle = shade(m2, -25); g.beginPath(); g.ellipse(cx + T, cy, R * ac, R, 0, 0, 2 * PI); g.fill();
+  g.fillRect(Math.min(cx, cx + T), cy - R, Math.abs(T), 2 * R);
+  // asas
+  g.fillStyle = metalGrad(cx - R, cx + R);
+  [-1, 1].forEach(sy => [-1, 1].forEach(sx => { g.beginPath(); g.roundRect(cx + sx * sw * 0.42 - R * 0.08 * ac, cy + sy * R * 0.75, R * 0.16 * ac, sy * R * 0.38, R * 0.04); g.fill(); }));
+  // caja frontal
+  g.fillStyle = metalGrad(cx - R, cx + R); g.beginPath(); g.ellipse(cx, cy, R * ac, R, 0, 0, 2 * PI); g.fill();
+  if (crVis && sn <= 0) crown();
+  g.save(); g.translate(cx, cy); g.scale(c >= 0 ? ac : -ac, 1);
+  if (c >= 0) dialFace(g, R, o); else caseBack(g, R, o);
+  g.restore();
+  // reflejo
+  gr = g.createLinearGradient(cx - R + sn * R * 0.8, cy - R, cx + R + sn * R * 0.8, cy + R);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.42, 'rgba(255,255,255,.0)'); gr.addColorStop(.5, 'rgba(255,255,255,.13)'); gr.addColorStop(.58, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, R * ac * 0.9, R * 0.9, 0, 0, 2 * PI); g.fill();
+  return cv;
+}
+function shade(hex, p) {
+  const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v + p * 2.55)));
+  return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function dialFace(g, R, o) {
+  const PI = Math.PI, r = R * 0.86;
+  if (o.bezel) {
+    g.fillStyle = o.bezel; g.beginPath(); g.arc(0, 0, R * 0.95, 0, 2 * PI); g.fill();
+    g.strokeStyle = '#eee'; for (let k = 0; k < 60; k++) { const a = k / 60 * 2 * PI; g.lineWidth = k % 5 ? R * 0.008 : R * 0.02; if (k > 15 && k % 5) continue; g.beginPath(); g.moveTo(Math.sin(a) * R * 0.9, -Math.cos(a) * R * 0.9); g.lineTo(Math.sin(a) * R * (k % 5 ? .86 : .8), -Math.cos(a) * R * (k % 5 ? .86 : .8)); g.stroke(); }
+    g.fillStyle = '#eee'; g.beginPath(); g.moveTo(0, -R * 0.82); g.lineTo(-R * .05, -R * .91); g.lineTo(R * .05, -R * .91); g.fill();
+  }
+  const rr = o.bezel ? R * 0.76 : r;
+  let gr = g.createRadialGradient(-rr * .3, -rr * .4, rr * .05, 0, 0, rr);
+  gr.addColorStop(0, shade(o.dial, 18)); gr.addColorStop(1, shade(o.dial, -18));
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rr, 0, 2 * PI); g.fill();
+  if (o.sunburst) { g.save(); g.globalAlpha = .06; g.strokeStyle = '#fff'; for (let k = 0; k < 180; k++) { const a = k / 180 * 2 * PI; g.lineWidth = R * 0.004; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); g.stroke(); } g.restore(); }
+  const ink = o.ink;
+  g.strokeStyle = ink; g.fillStyle = ink;
+  for (let k = 0; k < 60; k++) { const a = k / 60 * 2 * PI; g.lineWidth = R * 0.006; g.globalAlpha = .6; g.beginPath(); g.moveTo(Math.sin(a) * rr * .97, -Math.cos(a) * rr * .97); g.lineTo(Math.sin(a) * rr * .92, -Math.cos(a) * rr * .92); g.stroke(); }
+  g.globalAlpha = 1;
+  for (let h = 0; h < 12; h++) {
+    const a = h / 12 * 2 * PI; if (o.date && h === 3) continue; if (o.chrono && (h === 9 || h === 3 || h === 6)) continue;
+    g.save(); g.rotate(a);
+    if (o.numerals && h % 3 === 0) { g.rotate(-a); g.font = `${R * .2}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(h || 12, Math.sin(a) * rr * .74, -Math.cos(a) * rr * .74); }
+    else { g.fillStyle = o.index || ink; const wdt = h === 0 ? R * .07 : R * .04; g.fillRect(-wdt / 2, -rr * .9, wdt, rr * .2); if (o.lume) { g.fillStyle = '#e8f0d8'; g.fillRect(-wdt / 4, -rr * .88, wdt / 2, rr * .14); } }
+    g.restore();
+  }
+  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `600 ${R * .1}px Georgia`; g.fillText(o.brand, 0, -rr * .45);
+  g.font = `${R * .06}px Arial`; g.globalAlpha = .75; g.fillText(o.sub || '', 0, o.chrono ? rr * .2 : rr * .42); g.globalAlpha = 1;
+  if (o.date) { g.fillStyle = '#fff'; g.fillRect(rr * .6, -R * .07, R * .16, R * .14); g.fillStyle = '#111'; g.font = `${R * .1}px Arial`; g.fillText('21', rr * .68, 0); }
+  if (o.chrono) for (const [x, y] of [[-rr * .45, 0], [rr * .45, 0], [0, rr * .48]]) { g.strokeStyle = ink; g.lineWidth = R * .008; g.fillStyle = o.sub2 || shade(o.dial, -10); g.beginPath(); g.arc(x, y, rr * .2, 0, 2 * PI); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - rr * .16); g.stroke(); }
+  const hand = (a, len, wd, col) => { g.save(); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(-wd / 2, rr * .1); g.lineTo(-wd / 2, -len * .85); g.lineTo(0, -len); g.lineTo(wd / 2, -len * .85); g.lineTo(wd / 2, rr * .1); g.fill(); g.restore(); };
+  hand((10 + 9 / 60) / 12 * 2 * PI, rr * .55, R * .07, o.hands || ink);
+  hand(9 / 60 * 2 * PI, rr * .82, R * .05, o.hands || ink);
+  g.save(); g.rotate(32 / 60 * 2 * PI); g.strokeStyle = o.second || '#c0392b'; g.lineWidth = R * .012; g.beginPath(); g.moveTo(0, rr * .2); g.lineTo(0, -rr * .9); g.stroke(); g.restore();
+  g.fillStyle = o.hands || ink; g.beginPath(); g.arc(0, 0, R * .035, 0, 2 * PI); g.fill();
+}
+function caseBack(g, R, o) {
+  const PI = Math.PI;
+  let gr = g.createRadialGradient(-R * .3, -R * .3, 0, 0, 0, R); gr.addColorStop(0, o.metal[0]); gr.addColorStop(1, o.metal[1]);
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * .92, 0, 2 * PI); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.12)'; for (let r = R * .1; r < R * .9; r += R * .02) { g.lineWidth = R * .004; g.beginPath(); g.arc(0, 0, r, 0, 2 * PI); g.stroke(); }
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = R * .015; g.beginPath(); g.arc(0, 0, R * .72, 0, 2 * PI); g.stroke();
+  for (let k = 0; k < 6; k++) { const a = k / 6 * 2 * PI; g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(Math.cos(a) * R * .8 - R * .04, Math.sin(a) * R * .8 - R * .02, R * .08, R * .04); }
+  g.fillStyle = 'rgba(30,25,20,.6)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `600 ${R * .09}px Georgia`; g.fillText(o.brand, 0, -R * .3);
+  g.font = `${R * .06}px Arial`; g.fillText(o.back || 'STAINLESS STEEL · WATER RESISTANT', 0, R * .02); g.fillText(o.ref || '', 0, R * .14);
+}
+const DEMO = [
+  { d: { marca: 'Omega', modelo: 'De Ville', anio: '1968', referencia: '166.033', movimiento: 'automatico', calibre: '565', metal: 'acero', diametro: '35', esfera: 'plata', correa: 'cuero', correaColor: 'negro', estilo: ['vestir', 'vintage'], cristal: 'Hesalita (acrílico)', procedencia: 'Regalo', desde: '1975', revision: '2016-05', papeles: 'Solo caja', historia: 'Inventado para la demostración: el reloj que se compró con el primer sueldo y que solo sale en bodas y cenas.' },
+    o: { dial: '#d9dbdd', ink: '#2b2b2b', brand: 'Ω OMEGA', sub: 'Automatic', date: true, sunburst: true, metal: ['#f3f4f5', '#9aa0a6'], strap: '#191919', ref: '166.033' } },
+  { d: { marca: 'Seiko', modelo: 'Diver 6309', anio: '1982', referencia: '6309-7040', serie: '2N0412', movimiento: 'automatico', calibre: '6309A', metal: 'acero', diametro: '44', esfera: 'negro', correa: 'caucho', correaColor: 'negro', estilo: ['buceo', 'deportivo'], agua: '150 m', complicaciones: 'Día y fecha', historia: 'Inventado para la demostración: el compañero de los veranos en la playa.' },
+    o: { dial: '#141414', ink: '#eee', index: '#ddd', lume: true, brand: 'SEIKO', sub: 'AUTOMATIC DIVER\'S 150m', date: true, bezel: '#1a1a1a', second: '#e74c3c', metal: ['#eceef0', '#8e959b'], strap: '#1c1c1c', ref: '6309-7040' } },
+  { d: { marca: 'Longines', modelo: 'Conquest', anio: '1975', movimiento: 'automatico', metal: 'acero', diametro: '36', esfera: 'azul', correa: 'cuero', correaColor: 'marron', estilo: ['diario', 'vestir'], procedencia: 'Herencia', historia: 'Inventado para la demostración: era del abuelo, que lo llevó a diario durante treinta años.' },
+    o: { dial: '#1f3f78', ink: '#e8e2d2', brand: 'LONGINES', sub: 'Conquest', sunburst: true, date: true, metal: ['#f3f4f5', '#9aa0a6'], strap: '#5a3a22' } },
+  { d: { marca: 'Heuer', modelo: 'Carrera cronógrafo', anio: '1970', referencia: '7753', movimiento: 'manual', calibre: 'Valjoux 72', metal: 'acero', diametro: '36', esfera: 'blanco', correa: 'cuero', correaColor: 'cognac', estilo: ['cronografo', 'vintage', 'deportivo'], complicaciones: 'Cronógrafo', revision: '2021-03' },
+    o: { dial: '#efece4', ink: '#1a1a1a', brand: 'HEUER', sub: 'CARRERA', chrono: true, sub2: '#1c1c1c', metal: ['#f3f4f5', '#9aa0a6'], strap: '#a0622f' } },
+  { d: { marca: 'Cauny', modelo: 'Prima', anio: '1965', movimiento: 'manual', metal: 'oro', diametro: '34', esfera: 'champan', correa: 'cuero', correaColor: 'marron', estilo: ['vestir', 'vintage'], procedencia: 'Regalo de boda', historia: 'Inventado para la demostración: el reloj de la boda, con la fecha grabada en la trasera.' },
+    o: { dial: '#e7d3a8', ink: '#4a3a20', brand: 'CAUNY', sub: 'Prima · 17 rubis', numerals: true, metal: ['#f6e2a0', '#b08528'], strap: '#4a2f1b', back: '12 · VI · 1965' } },
+  { d: { marca: 'Hamilton', modelo: 'Khaki Field', anio: '2019', movimiento: 'automatico', metal: 'acero', diametro: '38', esfera: 'verde', correa: 'tela', correaColor: 'verde', estilo: ['diario', 'piloto'], agua: '100 m' },
+    o: { dial: '#2f4a33', ink: '#ece6d2', numerals: true, lume: true, brand: 'HAMILTON', sub: 'KHAKI', metal: ['#dcdfe2', '#7f868c'], strap: '#4a5a3a', second: '#e0a030' } },
+];
+async function startDemo() {
+  state.mode = 'demo'; state.canEdit = true;
+  state.col = { titulo: 'Vitrina', relojes: [] };
+  const toUrl = cv => new Promise(r => cv.toBlob(b => r(URL.createObjectURL(b)), 'image/jpeg', .88));
+  const t = new Date();
+  DEMO.forEach((x, n) => {
+    const id = 'dw' + n, fotos = [];
+    const mk = (key, size, yaw) => { DEMO_GEN[key] = () => toUrl(drawWatch(size, x.o, yaw)); };
+    mk(id + 'e', 900, 0); mk(id + 'E', 1800, 0);
+    fotos.push({ tipo: 'esfera', web: id + 'e', full: id + 'E' });
+    if (n < 4) for (let k = 0; k < 24; k++) { const yaw = k / 24 * Math.PI * 2; mk(id + 'g' + k, 720, yaw); mk(id + 'G' + k, 1600, yaw); fotos.push({ tipo: 'giro', web: id + 'g' + k, full: id + 'G' + k }); }
+    mk(id + 't', 900, Math.PI); mk(id + 'T', 1800, Math.PI);
+    fotos.push({ tipo: 'trasera', web: id + 't', full: id + 'T' });
+    state.col.relojes.push({ id: uid() + n, ...x.d, creado: new Date(Date.now() - (6 - n) * 864e5).toISOString(), fotos, fuentes: [] });
+  });
+  enterApp();
+}
+
+
+/* =================== Aprender: enciclopedia de relojería =================== */
+const E = typeof ENCICLOPEDIA !== 'undefined' ? ENCICLOPEDIA : { marcas: [], modelos: [], glosario: [], historia: [], curiosidades: [], cuidados: [] };
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const ALIAS = { heuer: 'tagheuer', 'tag heuer': 'tagheuer', montblanc: 'minerva', minerva: 'minerva', 'grand seiko': 'grandseiko', 'universal geneve': 'universal', 'glashutte original': 'glashutte', 'a lange sohne': 'lange', lange: 'lange', 'jaeger lecoultre': 'jlc', jlc: 'jlc', iwc: 'iwc', 'audemars piguet': 'ap', ap: 'ap' };
+function brandOf(name) {
+  const n = norm(name); if (!n) return null;
+  if (ALIAS[n]) return E.marcas.find(m => m.id === ALIAS[n]);
+  return E.marcas.find(m => norm(m.nombre) === n) || E.marcas.find(m => norm(m.nombre).split(' ')[0] === n.split(' ')[0] && n.split(' ')[0].length > 3);
+}
+function modelOf(w) {
+  const b = brandOf(w.marca), mod = norm(w.modelo); if (!mod) return null;
+  return E.modelos.find(m => {
+    const mb = brandOf(m.marca.split(' ×')[0]);
+    if (b && mb && mb.id !== b.id) return false;
+    const key = norm(m.nombre).split(' ').filter(x => x.length > 3);
+    return key.length && key.some(k => mod.includes(k));
+  }) || null;
+}
+const dayHash = () => { let h = 0; for (const c of today()) h = (h * 31 + c.charCodeAt(0)) | 0; return h >>> 0; };
+state.learn = { tab: 'marcas', q: '', extra: 0 };
+const LEARN_TABS = [['marcas', 'Marcas'], ['modelos', 'Modelos'], ['glosario', 'Glosario'], ['historia', 'Historia'], ['cuidados', 'Cuidados'], ['curiosidades', 'Curiosidades']];
+function curiosidadHoy(k = 0) { const L = E.curiosidades; return L.length ? L[(dayHash() + k) % L.length] : ''; }
+
+function renderLearn() {
+  const el = $('#vLearn'), s = state.learn;
+  el.innerHTML = `<div class="pad">
+    <div class="kicker">Aprender</div><h3>El mundo del reloj</h3>
+    <p class="lead">${E.marcas.length} marcas, ${E.modelos.length} modelos legendarios, ${E.glosario.length} términos explicados, la historia de la relojería y cómo cuidar cada reloj.</p>
+    <div class="sabias"><div class="kicker">¿Sabías que…?</div><p id="lCur">${esc(curiosidadHoy(s.extra))}</p><button class="btn small ghost" id="lOtra">Otra curiosidad</button></div>
+    <div class="search" style="margin:22px 0 4px"><svg class="i" style="width:18px;height:18px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="lQ" placeholder="Buscar: tourbillon, Omega, Calatrava…" value="${esc(s.q)}" enterkeyhint="search"></div>
+    <div class="filters" style="padding:14px 0 6px" id="lTabs">${LEARN_TABS.map(([k, n]) => `<button class="chip ${!s.q && s.tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
+    <div id="lBody"></div>
+  </div>`;
+  $('#lOtra').onclick = () => { s.extra++; $('#lCur').textContent = curiosidadHoy(s.extra); };
+  $('#lQ').oninput = e => { s.q = e.target.value; renderLearnBody(); $$('#lTabs .chip').forEach(b => b.classList.toggle('on', !s.q && b.dataset.t === s.tab)); };
+  $$('#lTabs .chip').forEach(b => b.onclick = () => { s.tab = b.dataset.t; s.q = ''; $('#lQ').value = ''; $$('#lTabs .chip').forEach(x => x.classList.toggle('on', x === b)); renderLearnBody(); });
+  renderLearnBody();
+}
+function mine(brandId) { return state.col.relojes.filter(w => brandOf(w.marca)?.id === brandId); }
+const lrow = (title, sub, right, attrs) => `<div class="row" ${attrs}><div class="t"><div>${esc(title)}</div><div style="font-size:12px;color:var(--ink3);margin-top:3px;white-space:normal">${esc(sub)}</div></div><small>${esc(right || '')}</small></div>`;
+function renderLearnBody() {
+  const s = state.learn, box = $('#lBody'), q = norm(s.q);
+  if (q) {
+    const hit = t => norm(t).includes(q);
+    const mb = E.marcas.filter(m => hit(m.nombre + ' ' + m.resumen + ' ' + m.fundador + ' ' + m.ciudad));
+    const md = E.modelos.filter(m => hit(m.marca + ' ' + m.nombre + ' ' + m.resumen + ' ' + m.tipo));
+    const gl = E.glosario.filter(([t, d]) => hit(t + ' ' + d));
+    const hi = E.historia.filter(([y, t, d]) => hit(y + ' ' + t + ' ' + d));
+    const cu = E.curiosidades.filter(hit);
+    const cd = E.cuidados.filter(([t, d]) => hit(t + ' ' + d));
+    if (!mb.length && !md.length && !gl.length && !hi.length && !cu.length && !cd.length) { box.innerHTML = `<p class="lead" style="margin-top:14px">No he encontrado nada con «${esc(s.q)}».</p>`; return; }
+    box.innerHTML = (mb.length ? `<div class="q">Marcas</div><div class="bars">${mb.map(m => lrow(m.nombre, `${m.pais} · desde ${m.fundada}`, '', `data-marca="${m.id}"`)).join('')}</div>` : '')
+      + (md.length ? `<div class="q">Modelos</div><div class="bars">${md.map(m => lrow(m.marca + ' ' + m.nombre, m.tipo, m.anio, `data-modelo="${m.id}"`)).join('')}</div>` : '')
+      + (gl.length ? `<div class="q">Glosario</div>${glosarioHtml(gl)}` : '')
+      + (hi.length ? `<div class="q">Historia</div>${historiaHtml(hi)}` : '')
+      + (cd.length ? `<div class="q">Cuidados</div>${cuidadosHtml(cd)}` : '')
+      + (cu.length ? `<div class="q">Curiosidades</div>${curiosHtml(cu)}` : '');
+  } else if (s.tab === 'marcas') {
+    const L = [...E.marcas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    box.innerHTML = `<div class="bars">${L.map(m => { const n = mine(m.id).length; return lrow(m.nombre, `${m.pais} · desde ${m.fundada}`, n ? `${n} en la colección` : '', `data-marca="${m.id}"`); }).join('')}</div>`;
+  } else if (s.tab === 'modelos') {
+    const L = [...E.modelos].sort((a, b) => a.anio - b.anio);
+    box.innerHTML = `<div class="bars">${L.map(m => lrow(m.marca + ' ' + m.nombre, m.tipo, m.anio, `data-modelo="${m.id}"`)).join('')}</div>`;
+  } else if (s.tab === 'glosario') box.innerHTML = glosarioHtml([...E.glosario].sort((a, b) => a[0].localeCompare(b[0], 'es')));
+  else if (s.tab === 'historia') box.innerHTML = historiaHtml(E.historia);
+  else if (s.tab === 'cuidados') box.innerHTML = cuidadosHtml(E.cuidados);
+  else box.innerHTML = curiosHtml(E.curiosidades);
+  $$('[data-marca]', box).forEach(r => r.onclick = () => openBrand(r.dataset.marca));
+  $$('[data-modelo]', box).forEach(r => r.onclick = () => openModel(r.dataset.modelo));
+}
+const glosarioHtml = L => `<div class="gloss">${L.map(([t, d]) => `<details><summary>${esc(t)}</summary><p>${esc(d)}</p></details>`).join('')}</div>`;
+const historiaHtml = L => `<div class="hist">${L.map(([y, t, d]) => `<div><b>${y}</b><div><h5>${esc(t)}</h5><p>${esc(d)}</p></div></div>`).join('')}</div>`;
+const cuidadosHtml = L => `<div class="care">${L.map(([t, d], i) => `<div><span>${String(i + 1).padStart(2, '0')}</span><div><h5>${esc(t)}</h5><p>${esc(d)}</p></div></div>`).join('')}</div>`;
+const curiosHtml = L => `<div class="care">${L.map(t => `<div><span>·</span><div><p>${esc(t)}</p></div></div>`).join('')}</div>`;
+
+function openBrand(id) {
+  const m = E.marcas.find(x => x.id === id); if (!m) return;
+  const mods = m.iconos.map(i => E.modelos.find(x => x.id === i)).filter(Boolean);
+  const own = mine(m.id);
+  $('#learnBody').innerHTML = `
+    <div class="kicker">${esc(m.pais)} · desde ${m.fundada}</div>
+    <h1>${esc(m.nombre)}</h1>
+    <div class="sub">${esc(m.ciudad)}</div>
+    <div class="story">${esc(m.resumen)}</div>
+    <dl class="specs" style="margin-top:22px"><div><dt>Fundación</dt><dd>${m.fundada}</dd></div><div><dt>Fundador</dt><dd>${esc(m.fundador)}</dd></div><div><dt>Origen</dt><dd>${esc(m.ciudad)}</dd></div><div><dt>Hoy</dt><dd>${esc(m.grupo)}</dd></div></dl>
+    ${m.hitos?.length ? `<h4>Momentos clave</h4>${historiaHtml(m.hitos.map(([y, t]) => [y, '', t]))}` : ''}
+    ${mods.length ? `<h4>Modelos legendarios</h4><div class="bars">${mods.map(x => lrow(x.nombre, x.tipo, x.anio, `data-modelo="${x.id}"`)).join('')}</div>` : ''}
+    ${m.curiosidad ? `<h4>Curiosidad</h4><div class="prose"><p>${esc(m.curiosidad)}</p></div>` : ''}
+    ${own.length ? `<h4>En la colección</h4><div class="bars">${own.map(w => lrow(nombre(w), w.anio || '', '', `data-own="${w.id}"`)).join('')}</div>` : ''}`;
+  bindLearnSheet();
+}
+function openModel(id) {
+  const m = E.modelos.find(x => x.id === id); if (!m) return;
+  const b = brandOf(m.marca.split(' ×')[0]);
+  $('#learnBody').innerHTML = `
+    <div class="kicker">${esc(m.marca)} · ${m.anio}</div>
+    <h1>${esc(m.nombre)}</h1>
+    <div class="sub">${esc(m.tipo)}</div>
+    <div class="story">${esc(m.resumen)}</div>
+    ${m.curiosidad ? `<h4>Curiosidad</h4><div class="prose"><p>${esc(m.curiosidad)}</p></div>` : ''}
+    ${b ? `<h4>La marca</h4><div class="bars">${lrow(b.nombre, `${b.pais} · desde ${b.fundada}`, '', `data-marca="${b.id}"`)}</div>` : ''}`;
+  bindLearnSheet();
+}
+function bindLearnSheet() {
+  const s = $('#learn');
+  $$('[data-modelo]', s).forEach(r => r.onclick = () => openModel(r.dataset.modelo));
+  $$('[data-marca]', s).forEach(r => r.onclick = () => openBrand(r.dataset.marca));
+  $$('[data-own]', s).forEach(r => r.onclick = () => { closeSheet(s); openDetail(state.col.relojes.findIndex(w => w.id === r.dataset.own)); });
+  if (!s.classList.contains('open')) openSheet('learn'); else s.scrollTop = 0;
+}
+
+
+/* =================== Rellenado automático (todo en este dispositivo) ===================
+   Nada sale del teléfono: se usan la ficha base de los modelos conocidos, pistas del nombre
+   y el año, y los colores de la foto leídos píxel a píxel aquí mismo. */
+const KEYWORDS = [
+  [/chrono|crono|daytona|carrera|speedmaster|navitimer/, 'estilo', 'cronografo'],
+  [/\bgmt\b|world ?time|dual ?time|pilot|flieger|aviat|navitimer|khaki|field/, 'estilo', 'piloto'],
+  [/diver|\bsub\b|submar|seamaster|aqua|ocean|plong|buceo|fathom|turtle|scuba|\b\d{3} ?m\b/, 'estilo', 'buceo'],
+  [/dress|calatrava|de ?ville|classic|clasico|vestir|tank|reverso/, 'estilo', 'vestir'],
+  [/automati|\bauto\b|perpetual|automatic/, 'movimiento', 'automatico'],
+  [/quartz|cuarzo/, 'movimiento', 'cuarzo'],
+  [/eco ?drive|solar|kinetic/, 'movimiento', 'solar'],
+  [/day ?date|dia y fecha/, 'complicaciones', 'Día y fecha'],
+  [/\bdate\b|fecha|datejust/, 'complicaciones', 'Fecha'],
+];
+const QUARTZ_BRANDS = ['casio', 'swatch', 'g shock'];
+const AUTO_NAMES = { estilo: 'estilo', esfera: 'esfera', metal: 'caja', correa: 'correa', correaColor: 'color de la correa', movimiento: 'movimiento', complicaciones: 'funciones', cristal: 'cristal' };
+const TAG_KEYS = ['estilo', 'esfera', 'metal', 'correa', 'correaColor'];
+
+function autoSet(key, value, origen) {
+  const d = state.draft; if (!d || value == null || value === '') return;
+  d.auto ||= {};
+  if (TAG_KEYS.includes(key)) {
+    if (key === 'esfera' && !TAGS.esfera.some(t => t[0] === value)) return;
+    if (key === 'estilo') {
+      const vals = Array.isArray(value) ? value : [value];
+      const manual = d.tags.estilo.filter(v => !(d.auto.estilo || []).includes(v));
+      if (manual.length) return; // ya lo eligió él
+      const add = vals.filter(v => !d.tags.estilo.includes(v));
+      if (!add.length) return;
+      d.tags.estilo = [...d.tags.estilo, ...add];
+      d.auto.estilo = [...(d.auto.estilo || []), ...add];
+      d.autoWhy.estilo = [...new Set([...(d.autoWhy.estilo ? d.autoWhy.estilo.split(' y ') : []), origen])].join(' y ');
+      return;
+    }
+    if (d.tags[key] && !d.auto[key]) return;
+    if (d.autoWhy[key] === 'la foto' && origen !== 'la foto') return; // lo que se ve en la foto manda
+    d.tags[key] = value; d.auto[key] = value; d.autoWhy[key] = origen;
+  } else {
+    const el = $('#eForm').elements[key]; if (!el) return;
+    if (el.value && !d.auto[key]) return;
+    el.value = value; d.auto[key] = value; d.autoWhy[key] = origen;
+  }
+}
+function autoFromText() {
+  const d = state.draft; if (!d) return;
+  const f = $('#eForm'), marca = f.elements.marca.value, modelo = f.elements.modelo.value, anio = f.elements.anio.value;
+  // quitar lo que vino de un texto anterior para recalcularlo
+  d.auto ||= {}; d.autoWhy ||= {};
+  for (const k of Object.keys(d.autoWhy)) if (d.autoWhy[k] !== 'la foto') {
+    if (k === 'estilo') { d.tags.estilo = d.tags.estilo.filter(v => !(d.auto.estilo || []).includes(v)); delete d.auto.estilo; }
+    else if (TAG_KEYS.includes(k)) { if (d.tags[k] === d.auto[k]) d.tags[k] = null; delete d.auto[k]; }
+    else { const el = f.elements[k]; if (el && el.value === d.auto[k]) el.value = ''; delete d.auto[k]; }
+    delete d.autoWhy[k];
+  }
+  const w = { marca, modelo };
+  const mo = (modelo.trim().length > 2) ? modelOf(w) : null;
+  if (mo && E.fichas?.[mo.id]) {
+    const fb = E.fichas[mo.id], src = `el ${mo.nombre}`;
+    for (const [k, v] of Object.entries(fb)) autoSet(k, v, src);
+  }
+  const txt = norm(marca + ' ' + modelo);
+  for (const [re, k, v] of KEYWORDS) if (re.test(txt)) autoSet(k, k === 'estilo' ? [v] : v, 'el nombre');
+  if (QUARTZ_BRANDS.some(b => norm(marca).startsWith(b))) autoSet('movimiento', 'cuarzo', 'la marca');
+  const y = (String(anio).match(/(1[89]\d\d|20\d\d)/) || [])[1] || (/anos? ?([2-9]0)/.exec(norm(anio)) ? '19' + /anos? ?([2-9]0)/.exec(norm(anio))[1] : null);
+  if (y && +y < 1995) autoSet('estilo', ['vintage'], 'el año');
+  // si no hay pista de estilo, diario
+  if (!d.tags.estilo.length && (mo || marca)) autoSet('estilo', ['diario'], 'por defecto');
+  renderTags(); renderAutoNote();
+}
+let autoT;
+['marca', 'modelo', 'anio'].forEach(k => $('#eForm').elements[k].addEventListener('input', () => { clearTimeout(autoT); autoT = setTimeout(autoFromText, 350); }));
+
+/* Colores de la foto */
+function hsvOf(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  return [h, mx ? d / mx : 0, mx];
+}
+const med = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+function hueOf(px) { const sat = px.filter(p => p[1] > .2 && p[2] > .15); if (sat.length < px.length * .35) return null; let x = 0, y = 0; for (const p of sat) { x += Math.cos(p[0] * Math.PI / 180); y += Math.sin(p[0] * Math.PI / 180); } return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; }
+function dialColor(px) {
+  const V = med(px.map(p => p[2])), S = med(px.map(p => p[1])), H = hueOf(px);
+  if (V < .2) return 'negro';
+  if (H === null || S < .14) return V > .82 ? 'blanco' : V > .55 ? 'plata' : V > .3 ? 'gris' : 'negro';
+  if (H >= 185 && H < 260) return 'azul';
+  if (H >= 70 && H < 175) return 'verde';
+  if (H < 12 || H >= 330) return 'rojo';
+  if (H >= 12 && H < 35 && S > .6 && V > .6) return 'naranja';
+  if (H >= 12 && H < 65) return V > .55 ? 'champan' : 'marron';
+  return null;
+}
+function metalColor(px) {
+  const lit = px.filter(p => p[2] > .4); if (lit.length < px.length * .25) return med(px.map(p => p[2])) < .22 ? 'negro' : null;
+  const S = med(lit.map(p => p[1])), H = hueOf(lit);
+  if (S < .17 || H === null) return 'acero';
+  if (H >= 36 && H < 62 && S > .28) return 'oro';
+  if (H >= 8 && H < 36 && S > .22) return 'rosa';
+  return null;
+}
+function strapColor(px) {
+  const V = med(px.map(p => p[2])), S = med(px.map(p => p[1])), H = hueOf(px);
+  if (S < .13 && V > .5) return ['armis', null];
+  if (V < .17) return [null, 'negro'];
+  if (H !== null && H >= 10 && H < 45) return ['cuero', V < .42 ? 'marron' : 'cognac'];
+  if (H !== null && H >= 190 && H < 260) return [null, 'azul'];
+  if (H !== null && H >= 65 && H < 175) return [null, 'verde'];
+  if (S < .15) return [null, 'gris'];
+  return [null, null];
+}
+async function analyzePhoto(blob) {
+  const bmp = await createImageBitmap(blob), N = 200;
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  const s = Math.min(bmp.width, bmp.height);
+  g.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, N, N);
+  const data = g.getImageData(0, 0, N, N).data;
+  const at = (x, y) => { const i = (Math.round(y) * N + Math.round(x)) * 4; return hsvOf(data[i], data[i + 1], data[i + 2]); };
+  const ring = (r0, r1) => { const out = []; for (let r = r0; r <= r1; r += .006) for (let a = 0; a < 360; a += 4) { const t = a * Math.PI / 180; out.push(at(N / 2 + Math.cos(t) * r * N, N / 2 + Math.sin(t) * r * N)); } return out; };
+  const dialPx = ring(.07, .17);
+  const esfera = dialColor(dialPx);
+  // la caja: desde fuera hacia dentro, a izquierda y derecha (arriba y abajo está la correa),
+  // el primer anillo que deja de parecerse al fondo
+  const corners = []; for (const [cx, cy] of [[4, 4], [N - 5, 4], [4, N - 5], [N - 5, N - 5]]) for (let k = 0; k < 6; k++) corners.push(at(cx + (k % 3), cy + (k >> 1)));
+  const bgV = med(corners.map(q => q[2])), bgS = med(corners.map(q => q[1]));
+  const side = (r0, r1) => { const out = []; for (let r = r0; r <= r1; r += .004) for (const a of [-28, -20, -12, 12, 20, 28, 152, 160, 168, 180, 192, 200, 208]) { const t = a * Math.PI / 180; out.push(at(N / 2 + Math.cos(t) * r * N, N / 2 + Math.sin(t) * r * N)); } return out; };
+  let edge = null;
+  for (let r = .49; r > .2; r -= .006) {
+    const p = side(r, r), v = med(p.map(q => q[2])), sa = med(p.map(q => q[1]));
+    if (Math.abs(v - bgV) > .22 || Math.abs(sa - bgS) > .25) { edge = r; break; }
+  }
+  const metal = edge ? metalColor(side(Math.max(.18, edge - .03), edge - .004)) : null;
+  const strapPx = [];
+  for (let y = .02; y < .1; y += .01) for (let x = .45; x < .55; x += .01) { strapPx.push(at(x * N, y * N)); strapPx.push(at(x * N, (1 - y) * N)); }
+  const [correa, correaColor] = strapColor(strapPx);
+  return { esfera, metal, correa, correaColor };
+}
+async function autoFromPhoto() {
+  const d = state.draft; if (!d) return;
+  const hero = d.fotos.find(f => f.tipo === 'esfera'); if (!hero || d.analyzed === hero) return;
+  d.analyzed = hero;
+  try {
+    const blob = hero.nWeb || await (await fetch(await imageUrl(hero.web))).blob();
+    const r = await analyzePhoto(blob);
+    if (state.draft !== d) return;
+    d.auto ||= {}; d.autoWhy ||= {};
+    autoSet('esfera', r.esfera, 'la foto');
+    autoSet('metal', r.metal, 'la foto');
+    if (r.correa) autoSet('correa', r.correa, 'la foto');
+    if (r.correaColor) autoSet('correaColor', r.correaColor, 'la foto');
+    renderTags(); renderAutoNote();
+  } catch (e) { console.warn('No se pudo analizar la foto', e); }
+}
+function renderAutoNote() {
+  const d = state.draft, box = $('#eAuto'); if (!d || !box) return;
+  const why = d.autoWhy || {};
+  const items = Object.keys(why).filter(k => (k === 'estilo' ? (d.auto.estilo || []).some(v => d.tags.estilo.includes(v)) : d.auto[k] != null));
+  if (!items.length) { box.classList.add('hidden'); return; }
+  const val = k => k === 'estilo' ? d.auto.estilo.filter(v => d.tags.estilo.includes(v)).map(v => label('estilo', v).toLowerCase()).join(', ')
+    : TAG_KEYS.includes(k) ? label(k, d.auto[k]).toLowerCase() : k === 'movimiento' ? (MOV[d.auto[k]] || '').toLowerCase() : String(d.auto[k]).toLowerCase();
+  box.classList.remove('hidden');
+  box.innerHTML = `<div class="kicker">Rellenado automáticamente</div><p>${items.map(k => `<span><b>${AUTO_NAMES[k] || k}</b> ${esc(val(k))} <em>· por ${esc(why[k])}</em></span>`).join('')}</p><small>Lo marcado con un punto dorado lo ha propuesto la app. Tócalo para cambiarlo.</small>`;
+}
+
+/* =================== Eventos =================== */
+$('#datalist, #marcas') && ($('#marcas').innerHTML = MARCAS.map(m => `<option value="${esc(m)}">`).join(''));
+$('#btnLogin').onclick = () => {
+  showLoginError('');
+  if (!GOOGLE_CLIENT_ID) return showLoginError('Falta configurar el acceso de Google (GOOGLE_CLIENT_ID al principio de index.html). Mira el README. Mientras tanto puedes ver la demostración.');
+  startDrive();
+};
+$('#btnDemo').onclick = startDemo;
+['movimiento', 'complicaciones', 'cristal'].forEach(k => $('#eForm').elements[k].addEventListener('change', () => { const d = state.draft; if (d?.auto) { delete d.auto[k]; delete d.autoWhy[k]; renderAutoNote(); } }));
+$('#marcas').innerHTML = [...new Set([...MARCAS, ...E.marcas.map(m => m.nombre)])].sort((a, b) => a.localeCompare(b, 'es')).map(m => `<option value="${esc(m)}">`).join('');
+$('#btnOut').onclick = () => logout();
+$('#btnScan').onclick = () => openEditor(null, true);
+addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,select')) return;
+  if (!$('#scan').classList.contains('hidden')) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); $('#sShot').click(); } if (e.key === 'Escape') $('#sCancel').click(); return; }
+  if (!$('#adjust').classList.contains('hidden')) { if (e.key === 'Escape') $('#aCancel').click(); return; }
+  const open = $$('.sheet.open').pop();
+  if (e.key === 'Escape' && open) return closeSheet(open);
+  if (open?.id === 'detail') {
+    const it = viewer.items[viewer.cur];
+    if (it?.spin && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.shiftKey) { viewer.frame += e.key === 'ArrowRight' ? 1 : -1; viewer.draw(); return; }
+    if (e.key === 'ArrowRight' && state.detailIdx < state.col.relojes.length - 1) openDetail(state.detailIdx + 1);
+    if (e.key === 'ArrowLeft' && state.detailIdx > 0) openDetail(state.detailIdx - 1);
+  }
+});
+</script>
+</body>
+</html>
