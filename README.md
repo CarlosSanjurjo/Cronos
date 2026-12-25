@@ -1,4 +1,4 @@
-# Vitrina · la colección de relojes
+# Cronos · colección privada de relojes
 
 Una app privada para inventariar la colección de relojes y aprender de relojería: cada reloj fotografiado con lupa, con su ficha, su historia y con qué combina, más una enciclopedia de marcas, modelos legendarios, glosario, historia y cuidados. Sin precios.
 

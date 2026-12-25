@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Vitrina</title>
+<title>Cronos</title>
 <meta name="claude:search" content="Private watch collection app with a dark showcase look. Browse watches in a grid, spin each one in 360 degrees, zoom into details, get outfit and occasion suggestions for which watch to wear today, and keep a wear diary. Includes a demo with drawn watches.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Vitrina">
+<meta name="apple-mobile-web-app-title" content="Cronos">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -424,6 +424,7 @@ main{padding-bottom:calc(110px + var(--safe-b))}
 .form input,.form select,.form textarea{width:100%;min-width:0}
 #scan .hq{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(122px + var(--safe-b));display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:1px solid rgba(255,255,255,.55);color:#fff;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;background:rgba(0,0,0,.45);cursor:pointer}
 #scan .hq svg{width:16px;height:16px}
+#login .tagline{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin:-6px 0 18px}
 </style>
 </head>
 <body>
@@ -435,7 +436,8 @@ main{padding-bottom:calc(110px + var(--safe-b))}
     <circle cx="60" cy="60" r="40" fill="url(#lg)"/><circle cx="60" cy="60" r="34" fill="#141820"/>
     <g stroke="#e8dcc2" stroke-width="2.4" stroke-linecap="round"><path d="M60 31v6M60 83v6M31 60h6M83 60h6"/></g>
     <path d="M60 60 60 40" stroke="#e8dcc2" stroke-width="3" stroke-linecap="round"/><path d="M60 60 74 68" stroke="#c9a86a" stroke-width="2.4" stroke-linecap="round"/><circle cx="60" cy="60" r="3" fill="#c9a86a"/><rect x="100" y="55" width="7" height="10" rx="2" fill="url(#lg)"/></svg>
-  <h1>Vitrina</h1>
+  <h1>Cronos</h1>
+  <div class="tagline">Colección privada de relojes</div>
   <p>Tu colección de relojes, fotografiada, ordenada y siempre a mano. Solo la ve quien tú quieras.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
     <button class="btn gold" id="btnLogin">
@@ -452,7 +454,7 @@ main{padding-bottom:calc(110px + var(--safe-b))}
 <!-- App -->
 <section id="app" class="hidden">
   <header id="top">
-    <div><h2 id="colTitle">Vitrina</h2><small id="colSub"></small></div>
+    <div><h2 id="colTitle">Cronos</h2><small id="colSub"></small></div>
     <div class="tools">
       <button class="icon" id="btnPrint" title="Inventario en PDF"><svg class="i" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 18H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/></svg></button>
       <button class="icon" id="btnOut" title="Cerrar con llave"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
@@ -819,7 +821,7 @@ async function startDrive() {
       busy('Creando la carpeta privada en tu Drive…');
       const folder = await driveCreate({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder', description: 'Fotos y fichas de la colección de relojes. Privada: compártela solo con quien tú quieras.' });
       state.folderId = folder.id;
-      state.col = { version: 1, titulo: 'Vitrina', creada: new Date().toISOString(), relojes: [] };
+      state.col = { version: 1, titulo: 'Cronos', creada: new Date().toISOString(), relojes: [] };
       const f = await driveCreate({ name: DATA_NAME, parents: [folder.id], mimeType: 'application/json' }, new Blob([JSON.stringify(state.col)], { type: 'application/json' }));
       state.dataFile = { id: f.id, parents: [folder.id] };
       state.canEdit = true;
@@ -912,7 +914,7 @@ function story(w) {
 function enterApp() {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#btnScan').classList.toggle('hidden', !state.canEdit);
-  $('#colTitle').textContent = state.col.titulo || 'Vitrina';
+  $('#colTitle').textContent = (!state.col.titulo || state.col.titulo === 'Vitrina') ? 'Cronos' : state.col.titulo;
   showView('vVitrina');
   renderAll();
 }
